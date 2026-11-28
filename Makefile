@@ -17,5 +17,8 @@ iso: deps
 debug: deps
 	make -C arch/$(ARCH) debug
 
+gdb: deps
+	make -C arch/$(ARCH) gdb
+
 clean:
 	make -C arch/$(ARCH) clean

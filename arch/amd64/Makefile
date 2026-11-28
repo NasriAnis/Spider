@@ -42,8 +42,14 @@ LIMINE_BIN = $(LIMINE)/limine
 all: $(TARGET)
 
 run: iso
-	$(QEMU) $(QEMU_BASE_FLAGS)
+	$(QEMU) $(QEMU_BASE_FLAGS) -s
 	$(MAKE) clean
+
+gdb:
+	gdb -ex "set disassembly-flavor intel" \
+		-ex "target remote localhost:1234" \
+		-ex "set architecture i386:x86-64" \
+		-ex "symbol-file $(TARGET)" \
 
 debug: iso
 	setsid $(QEMU) -s -S $(QEMU_BASE_FLAGS) &
