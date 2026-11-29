@@ -21,6 +21,8 @@
 
 void setup_paging(void);
 uint64_t *as_create(void);
+void as_map_user(uint64_t *pml4, uint64_t virt, uint64_t len, uint64_t flags);
+uint64_t as_virt_to_phys(uint64_t *pml4, uint64_t virt);
 
 static inline void load_cr3(void* cr3_value){
 	asm volatile("mov %0, %%cr3" :: "r"((uint64_t)cr3_value) : "memory");
