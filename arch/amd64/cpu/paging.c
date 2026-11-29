@@ -101,3 +101,23 @@ void setup_paging(void) {
 	// 3. Switch
 	load_cr3((void *)virt_to_phys(pml4_virt_addr));
 }
+
+/* --------------------------------------- Process paging functions -------------------------------------------- */
+
+/*
+ * For per process address space paging
+ */
+uint64_t *as_create(void) {
+	uint64_t *pml4 = phys_to_virt(alloc_table());   // zeroed: lower half empty
+	uint64_t *kernel_pml4 = phys_to_virt(read_cr3() & PTE_ADDR);
+	for (int i = 256; i < 512; i++)
+		pml4[i] = kernel_pml4[i];                         // share kernel PDPTs
+	return pml4;
+}
+
+void as_map_user(uint64_t *pml4, uint64_t virt, uint64_t len, uint64_t flags) {
+	for (uint64_t off = 0; off < len; off += 4096) {
+		uint64_t phys = alloc_table();               // zeroed frame, so no data leaks
+		map_page(pml4, virt + off, phys, flags | PTE_US);
+	}
+}
