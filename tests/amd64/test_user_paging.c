@@ -8,7 +8,10 @@ void test_user_paging(void) {
 	uint64_t pa = as_virt_to_phys(a, 0x400000);
 	uint64_t pb = as_virt_to_phys(b, 0x400000);
 	// 1. same virtual address, different frames
-	if (pa == pb) { register_log(FAILS, KERNEL, "test", "frames are shared"); return; }
+	if (pa == pb) {
+		register_log(FAILS, KERNEL, "test", "frames are shared");
+		return;
+	}
 
 	// write through the HHDM, since neither space is active yet
 	*(volatile uint32_t *)phys_to_virt(pa) = 0xAAAA;

@@ -3,7 +3,8 @@
 #include <kernel/console.h>
 
 void cmd_clear(int argc, char **argv) {
-	(void)argc; (void)argv;
+	(void)argc;
+	(void)argv;
 	cls();
 }
 
@@ -18,7 +19,7 @@ void cmd_echo(int argc, char **argv) {
 
 const struct command commands[] = {
 	{"clear", cmd_clear},
-	{"echo",  cmd_echo},
+	{"echo", cmd_echo},
 };
 
 const size_t commands_count = sizeof commands / sizeof commands[0];

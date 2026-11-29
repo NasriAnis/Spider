@@ -1,8 +1,8 @@
+#include "fb.h"
 #include <drivers/video/display.h>
+#include <font/font.h>
 #include <int.h>
 #include <mem.h>
-#include <font/font.h>
-#include "fb.h"
 
 static uintptr_t fb_addr = 0;
 static uint32_t fb_width = 0;
@@ -18,7 +18,8 @@ int fb_rows(void) {
 }
 
 static void fb_put_pixel(int x, int y, uint32_t color) {
-	if (x < 0 || x >= (int)fb_width || y < 0 || y >= (int)fb_height) return;
+	if (x < 0 || x >= (int)fb_width || y < 0 || y >= (int)fb_height)
+		return;
 
 	uint32_t *pixel_addr = (uint32_t *)(fb_addr + (y * fb_pitch) + (x * sizeof(uint32_t)));
 	*pixel_addr = color;
@@ -47,7 +48,8 @@ void fb_put_cell(int col, int row, char c, int color) {
 }
 
 void fb_set_cursor(int col, int row) {
-	(void)col; (void)row;
+	(void)col;
+	(void)row;
 }
 
 void fb_clear(void) {
@@ -65,7 +67,7 @@ void fb_scroll(void) {
 	uint8_t *fb = (uint8_t *)fb_addr;
 
 	uint32_t scroll_bytes = FONT_HEIGHT * fb_pitch;
-	uint32_t total_bytes  = fb_height * fb_pitch;
+	uint32_t total_bytes = fb_height * fb_pitch;
 
 	// Shift everything up
 	memmove(fb, fb + scroll_bytes, total_bytes - scroll_bytes);
@@ -83,13 +85,13 @@ void fb_scroll(void) {
  * it wraps arround.
  */
 int fb_backspace(int current_row, int current_col) {
-	if (current_row-1 < 0){
-		fb_put_cell(current_col-1, current_row-1, ' ', COLOR_WHITE);
-		fb_set_cursor(current_col-1, current_row-1);
+	if (current_row - 1 < 0) {
+		fb_put_cell(current_col - 1, current_row - 1, ' ', COLOR_WHITE);
+		fb_set_cursor(current_col - 1, current_row - 1);
 		return 1;
 	}
-	fb_put_cell(current_col-1, current_row, ' ', COLOR_WHITE);
-	fb_set_cursor(current_col-1, current_row);
+	fb_put_cell(current_col - 1, current_row, ' ', COLOR_WHITE);
+	fb_set_cursor(current_col - 1, current_row);
 	return 0;
 }
 
@@ -100,8 +102,7 @@ static struct display_driver fb_driver = {
 	.set_cursor = fb_set_cursor,
 	.backspace = fb_backspace,
 	.clear = fb_clear,
-	.scroll = fb_scroll
-};
+	.scroll = fb_scroll};
 
 void init_fb_driver(uintptr_t addr, uint32_t width, uint32_t height, uint32_t pitch) {
 	fb_addr = addr;

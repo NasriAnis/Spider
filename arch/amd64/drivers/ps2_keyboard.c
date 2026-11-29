@@ -1,13 +1,13 @@
-#include <pio.h>
+#include <drivers/io/keyboard.h>
 #include <idt.h>
 #include <pic.h>
-#include <drivers/io/keyboard.h>
+#include <pio.h>
 #include <ps2_keyboard.h>
 
 extern void keyboard_handler_stub(void);
 
 #define PS2_STATUS_PORT 0x64
-#define PS2_DATA_PORT   0x60
+#define PS2_DATA_PORT 0x60
 
 void ps2_keyboard_init(void) {
 	/* Register IRQ1 (Keyboard) at vector 0x21 */

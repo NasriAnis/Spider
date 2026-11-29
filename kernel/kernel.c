@@ -1,17 +1,17 @@
-#include <io.h>
-#include <int.h>
-#include <shell/shell.h>
+#include <arch.h>
 #include <drivers/mem/pmm.h>
+#include <int.h>
+#include <io.h>
 #include <kernel/console.h>
 #include <kernel/logs.h>
-#include <arch.h>
+#include <shell/shell.h>
 
 KernelState kstate = {0};
 KernelLogs klogs = {0};
 
 void log_kernel_state();
 
-void kmain(void){
+void kmain(void) {
 	klogs.log_number = 0;
 
 	init_arch();
@@ -26,7 +26,7 @@ void kmain(void){
 	}
 }
 
-void log_kernel_state(){
+void log_kernel_state() {
 	printf("Kernel State:\n");
 	printf("- Kernel Physical base   : %p\n", kstate.kernel_physical_base);
 	printf("- Kernel Physical end    : %p\n", kstate.kernel_physical_end);

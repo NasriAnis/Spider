@@ -1,13 +1,13 @@
-#include <paging.h>
-#include <int.h>
-#include <mem.h>
 #include <drivers/mem/pmm.h>
+#include <int.h>
 #include <kernel/kernel.h>
+#include <mem.h>
+#include <paging.h>
 
 extern char __limine_start[], __limine_end[];
-extern char __text_start[],   __text_end[];
+extern char __text_start[], __text_end[];
 extern char __rodata_start[], __rodata_end[];
-extern char __data_start[],   __data_end[];   // includes .bss
+extern char __data_start[], __data_end[]; // includes .bss
 
 /*
  * Allocate a 4096 space, zero it out and return its physical address.
@@ -17,7 +17,8 @@ static uint64_t alloc_table(void) {
 	uint64_t phys = (uint64_t)pmm_alloc(4096);
 	if (!phys) {
 		register_log(FAILS, ARCH, "paging", "out of memory for page tables");
-		for (;;) asm volatile("hlt");
+		for (;;)
+			asm volatile("hlt");
 	}
 	memset(phys_to_virt(phys), 0, 4096);
 	return phys;
@@ -28,9 +29,10 @@ static uint64_t alloc_table(void) {
  * or just directly return the table address if it already exists
  */
 static uint64_t *next_table(uint64_t *table, size_t idx, uint64_t flags) {
-    if (!(table[idx] & PTE_P))
-        table[idx] = alloc_table() | PTE_P | PTE_RW | (flags & PTE_US);;
-    return (uint64_t *)phys_to_virt(table[idx] & PTE_ADDR);
+	if (!(table[idx] & PTE_P))
+		table[idx] = alloc_table() | PTE_P | PTE_RW | (flags & PTE_US);
+	;
+	return (uint64_t *)phys_to_virt(table[idx] & PTE_ADDR);
 }
 
 /*
@@ -38,18 +40,18 @@ static uint64_t *next_table(uint64_t *table, size_t idx, uint64_t flags) {
  */
 static void map_page(uint64_t *pml4, uint64_t virt, uint64_t phys, uint64_t flags) {
 	uint64_t *pdpt = next_table(pml4, (virt >> 39) & 0x1FF, flags);
-	uint64_t *pd   = next_table(pdpt, (virt >> 30) & 0x1FF, flags);
-	uint64_t *pt   = next_table(pd,   (virt >> 21) & 0x1FF, flags);
+	uint64_t *pd = next_table(pdpt, (virt >> 30) & 0x1FF, flags);
+	uint64_t *pt = next_table(pd, (virt >> 21) & 0x1FF, flags);
 	pt[(virt >> 12) & 0x1FF] = (phys & PTE_ADDR) | flags | PTE_P;
 }
 
 /*
  * Mapp the virtual address to physical address for a certin lenght
  * by page offset 4069
-*/
+ */
 void map_range(uint64_t *pml4_virt_addr, uint64_t virt, uint64_t phys, uint64_t len, uint64_t flags) {
-    for (uint64_t off = 0; off < len; off += 4096)
-        map_page(pml4_virt_addr, virt + off, phys + off, flags);
+	for (uint64_t off = 0; off < len; off += 4096)
+		map_page(pml4_virt_addr, virt + off, phys + off, flags);
 }
 
 static uint64_t *construct_pml4(uint64_t flags) {
@@ -63,17 +65,18 @@ static uint64_t *construct_pml4(uint64_t flags) {
 }
 
 /*
-* setup kernel page tables
-*/
+ * setup kernel page tables
+ */
 void setup_paging(void) {
 	uint64_t *pml4_virt_addr = construct_pml4(PML4_P | PML4_RW);
 
 	// 1. HHDM over the memory map
 	for (size_t i = 0; i < memmap->regions_number; i++) {
-		if (memmap->region[i].type == MEMMAP_BAD_MEMORY) continue;
+		if (memmap->region[i].type == MEMMAP_BAD_MEMORY)
+			continue;
 		// base and end are physical addresses
 		uint64_t base = memmap->region[i].base & ~0xFFFull;
-		uint64_t end  = (memmap->region[i].base + memmap->region[i].length + 0xFFF) & ~0xFFFull;
+		uint64_t end = (memmap->region[i].base + memmap->region[i].length + 0xFFF) & ~0xFFFull;
 		map_range(pml4_virt_addr, (uint64_t)phys_to_virt(base), base, end - base, PTE_RW | PTE_NX);
 	}
 
@@ -82,13 +85,13 @@ void setup_paging(void) {
 	// so to get the real physiscal address we should add to it the difference of
 	// the kernel virtual and phys base
 	map_range(pml4_virt_addr, (uint64_t)__limine_start, KPHYS(__limine_start),
-		__limine_end - __limine_start,     PTE_RW | PTE_NX);   // requests (RW)
-	map_range(pml4_virt_addr, (uint64_t)__text_start,   KPHYS(__text_start),
-		__text_end - __text_start,         0);                 // R+X
+		__limine_end - __limine_start, PTE_RW | PTE_NX); // requests (RW)
+	map_range(pml4_virt_addr, (uint64_t)__text_start, KPHYS(__text_start),
+		__text_end - __text_start, 0); // R+X
 	map_range(pml4_virt_addr, (uint64_t)__rodata_start, KPHYS(__rodata_start),
-		__rodata_end - __rodata_start,     PTE_NX);            // R
-	map_range(pml4_virt_addr, (uint64_t)__data_start,   KPHYS(__data_start),
-		__data_end - __data_start,         PTE_RW | PTE_NX);   // RW
+		__rodata_end - __rodata_start, PTE_NX); // R
+	map_range(pml4_virt_addr, (uint64_t)__data_start, KPHYS(__data_start),
+		__data_end - __data_start, PTE_RW | PTE_NX); // RW
 
 	// 3. Switch
 	load_cr3((void *)virt_to_phys(pml4_virt_addr));
@@ -100,23 +103,23 @@ void setup_paging(void) {
  * For per process address space paging
  */
 uint64_t *as_create(void) {
-	uint64_t *pml4 = phys_to_virt(alloc_table());   // zeroed: lower half empty
+	uint64_t *pml4 = phys_to_virt(alloc_table()); // zeroed: lower half empty
 	uint64_t *kernel_pml4 = phys_to_virt(read_cr3() & PTE_ADDR);
 	for (int i = 256; i < 512; i++)
-		pml4[i] = kernel_pml4[i];                         // share kernel PDPTs
+		pml4[i] = kernel_pml4[i]; // share kernel PDPTs
 	return pml4;
 }
 
 void as_map_user(uint64_t *pml4, uint64_t virt, uint64_t len, uint64_t flags) {
 	for (uint64_t off = 0; off < len; off += 4096) {
-		uint64_t phys = alloc_table();               // zeroed frame, so no data leaks
+		uint64_t phys = alloc_table(); // zeroed frame, so no data leaks
 		map_page(pml4, virt + off, phys, flags | PTE_US);
 	}
 }
 
 uint64_t as_virt_to_phys(uint64_t *pml4, uint64_t virt) {
 	uint64_t *pdpt = phys_to_virt(pml4[(virt >> 39) & 0x1FF] & PTE_ADDR);
-	uint64_t *pd   = phys_to_virt(pdpt[(virt >> 30) & 0x1FF] & PTE_ADDR);
-	uint64_t *pt   = phys_to_virt(pd  [(virt >> 21) & 0x1FF] & PTE_ADDR);
+	uint64_t *pd = phys_to_virt(pdpt[(virt >> 30) & 0x1FF] & PTE_ADDR);
+	uint64_t *pt = phys_to_virt(pd[(virt >> 21) & 0x1FF] & PTE_ADDR);
 	return (pt[(virt >> 12) & 0x1FF] & PTE_ADDR) | (virt & 0xFFF);
 }

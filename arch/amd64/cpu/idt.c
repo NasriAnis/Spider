@@ -17,7 +17,7 @@ void set_idt_gate(int n, uintptr_t handler, uint8_t ist, uint8_t type_attr) {
 }
 
 void load_idt(void) {
-	__asm__ volatile ("lidt %0" :: "m" (idtr));
+	__asm__ volatile("lidt %0" ::"m"(idtr));
 }
 
 void init_idt(void) {
@@ -34,7 +34,7 @@ void init_idt(void) {
 
 	/* Load IDTR */
 	idtr.limit = (sizeof(struct InterruptDescriptorEntry) * IDT_ENTRIES) - 1;
-	idtr.base  = (uintptr_t)&IDT;
+	idtr.base = (uintptr_t)&IDT;
 
 	load_idt();
 }

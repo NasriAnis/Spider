@@ -1,17 +1,17 @@
 #include <int.h>
 
 // PML4 flags
-#define PML4_P          (0b1 << 0)
-#define PML4_RW         (0b1 << 1)
-#define PML4_US         (0b1 << 2)
-#define PML4_PWT        (0b1 << 3)
-#define PML4_PCD        (0b1 << 4)
+#define PML4_P (0b1 << 0)
+#define PML4_RW (0b1 << 1)
+#define PML4_US (0b1 << 2)
+#define PML4_PWT (0b1 << 3)
+#define PML4_PCD (0b1 << 4)
 #define PML4_PDPT(addr) (addr << 12)
 #define PTE_US (1ull << 2)
 
-#define PTE_P    (1ull << 0)
-#define PTE_RW   (1ull << 1)
-#define PTE_NX   (1ull << 63)
+#define PTE_P (1ull << 0)
+#define PTE_RW (1ull << 1)
+#define PTE_NX (1ull << 63)
 #define PTE_ADDR 0x000FFFFFFFFFF000ull
 
 // #define CR4_PCID  1
@@ -24,8 +24,8 @@ uint64_t *as_create(void);
 void as_map_user(uint64_t *pml4, uint64_t virt, uint64_t len, uint64_t flags);
 uint64_t as_virt_to_phys(uint64_t *pml4, uint64_t virt);
 
-static inline void load_cr3(void* cr3_value){
-	asm volatile("mov %0, %%cr3" :: "r"((uint64_t)cr3_value) : "memory");
+static inline void load_cr3(void *cr3_value) {
+	asm volatile("mov %0, %%cr3" ::"r"((uint64_t)cr3_value) : "memory");
 }
 
 static inline uint64_t read_cr3(void) {

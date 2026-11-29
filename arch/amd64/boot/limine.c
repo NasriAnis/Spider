@@ -1,50 +1,39 @@
-#include <limine-protocol/include/limine.h>
+#include "limine.h"
+#include <drivers/mem/pmm.h>
+#include <drivers/video/fb.h>
 #include <int.h>
 #include <kernel/logs.h>
-#include <drivers/mem/pmm.h>
-#include "limine.h"
-#include <drivers/video/fb.h>
+#include <limine-protocol/include/limine.h>
 
 #define LIMINE_REVISION 6
 
-__attribute__((used, section(".limine_requests")))
-static volatile uint64_t limine_base_revision[] = LIMINE_BASE_REVISION(LIMINE_REVISION);
+__attribute__((used, section(".limine_requests"))) static volatile uint64_t limine_base_revision[] = LIMINE_BASE_REVISION(LIMINE_REVISION);
 
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_memmap_request memmap_request = {
+__attribute__((used, section(".limine_requests"))) static volatile struct limine_memmap_request memmap_request = {
 	.id = LIMINE_MEMMAP_REQUEST_ID,
-	.revision = 0
-};
+	.revision = 0};
 
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_hhdm_request hhdm_request = {
+__attribute__((used, section(".limine_requests"))) static volatile struct limine_hhdm_request hhdm_request = {
 	.id = LIMINE_HHDM_REQUEST_ID,
-	.revision = 0
-};
+	.revision = 0};
 
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_framebuffer_request framebuffer_request = {
+__attribute__((used, section(".limine_requests"))) static volatile struct limine_framebuffer_request framebuffer_request = {
 	.id = LIMINE_FRAMEBUFFER_REQUEST_ID,
-	.revision = 0
-};
+	.revision = 0};
 
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_executable_address_request kaddr_req = {
+__attribute__((used, section(".limine_requests"))) static volatile struct limine_executable_address_request kaddr_req = {
 	.id = LIMINE_EXECUTABLE_ADDRESS_REQUEST_ID,
-	.revision = 0
-};
+	.revision = 0};
 
-__attribute__((used, section(".limine_requests_start")))
-static volatile uint64_t limine_requests_start[4] = LIMINE_REQUESTS_START_MARKER;
+__attribute__((used, section(".limine_requests_start"))) static volatile uint64_t limine_requests_start[4] = LIMINE_REQUESTS_START_MARKER;
 
-__attribute__((used, section(".limine_requests_end")))
-static volatile uint64_t limine_requests_end[2] = LIMINE_REQUESTS_END_MARKER;
+__attribute__((used, section(".limine_requests_end"))) static volatile uint64_t limine_requests_end[2] = LIMINE_REQUESTS_END_MARKER;
 
 extern uintptr_t _kernel_start;
 extern uintptr_t _kernel_end;
 
-void get_kernel_addr(void){
-	if (kaddr_req.response == NULL){
+void get_kernel_addr(void) {
+	if (kaddr_req.response == NULL) {
 		register_log(MISS, ARCH, "limine", "no executable address response");
 		return;
 	}
@@ -112,4 +101,3 @@ void limine_parse_responses(void) {
 	mmap_init();
 	hhdm_init();
 }
-

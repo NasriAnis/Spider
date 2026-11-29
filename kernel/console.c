@@ -1,5 +1,5 @@
-#include <io.h>
 #include <drivers/video/display.h>
+#include <io.h>
 
 static int cur_col = 0;
 static int cur_row = 0;
@@ -11,7 +11,10 @@ static void putcc(char c, int color) {
 	} else {
 		display->put_cell(cur_col, cur_row, c, color);
 		cur_col++;
-		if (cur_col >= display->cols()) { cur_col = 0; cur_row++; }
+		if (cur_col >= display->cols()) {
+			cur_col = 0;
+			cur_row++;
+		}
 	}
 
 	if (cur_row >= display->rows()) {
@@ -22,27 +25,33 @@ static void putcc(char c, int color) {
 }
 
 static void putsc(char *s, int color) {
-	for (int i = 0; s[i]; i++) putcc(s[i], color);
+	for (int i = 0; s[i]; i++)
+		putcc(s[i], color);
 }
 
-void putc(char c){
+void putc(char c) {
 	putcc(c, COLOR_WHITE);
 }
 
-void backspace(){
-	if (display->backspace(cur_row, cur_col)){
+void backspace() {
+	if (display->backspace(cur_row, cur_col)) {
 		cur_col -= 1;
 		cur_row -= 1;
-	}
-	else {
+	} else {
 		cur_col -= 1;
 	}
 }
 
-void puts(char *m)     { putsc(m, COLOR_WHITE); }
-void eputs(char *m)    { putsc(m, COLOR_RED); }
-void putsnl(char *m)   { puts(m);  putcc('\n', COLOR_WHITE); }
-void eputsnl(char *m)  { eputs(m); putcc('\n', COLOR_RED); }
+void puts(char *m) { putsc(m, COLOR_WHITE); }
+void eputs(char *m) { putsc(m, COLOR_RED); }
+void putsnl(char *m) {
+	puts(m);
+	putcc('\n', COLOR_WHITE);
+}
+void eputsnl(char *m) {
+	eputs(m);
+	putcc('\n', COLOR_RED);
+}
 
 void cls(void) {
 	display->clear();

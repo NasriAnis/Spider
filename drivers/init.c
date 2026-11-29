@@ -1,3 +1,2 @@
-void init_kernel_utilities(){
-
+void init_kernel_utilities() {
 }

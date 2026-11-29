@@ -1,6 +1,6 @@
 #include <int.h>
 
-#define FONT_WIDTH  8
+#define FONT_WIDTH 8
 #define FONT_HEIGHT 16
 
 #define BG_COLOR 0x00000000

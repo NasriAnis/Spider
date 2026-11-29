@@ -16,7 +16,7 @@ void set_gdt_tss(int index, uintptr_t tss_addr, uint32_t tss_size) {
 }
 
 void load_gdt(void) {
-	__asm__ volatile (
+	__asm__ volatile(
 		"lgdt %0\n\t"
 		"mov $0x10, %%ax\n\t"
 		"mov %%ax, %%ds\n\t"
@@ -30,9 +30,8 @@ void load_gdt(void) {
 		"lretq\n\t"
 		"1:\n\t"
 		:
-		: "m" (gdtr)
-		: "rax", "memory"
-	);
+		: "m"(gdtr)
+		: "rax", "memory");
 }
 
 void init_gdt(void) {
@@ -45,7 +44,7 @@ void init_gdt(void) {
 
 	// Setup GDTR register pointer
 	gdtr.limit = (sizeof(uint64_t) * GDT_ENTRIES) - 1;
-	gdtr.base  = (uintptr_t)&GDT;
+	gdtr.base = (uintptr_t)&GDT;
 
 	// Load GDT into CPU
 	load_gdt();

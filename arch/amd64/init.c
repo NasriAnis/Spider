@@ -1,17 +1,17 @@
-#include <io.h>
 #include "boot/limine.h"
-#include <ps2_keyboard.h>
-#include <gdt.h>
-#include <tss.h>
-#include <idt.h>
-#include <pic.h>
-#include <isr.h>
-#include <pio.h>
-#include <msr.h>
-#include <kernel/logs.h>
 #include <arch.h>
-#include <paging.h>
 #include <drivers/mem/pmm.h>
+#include <gdt.h>
+#include <idt.h>
+#include <io.h>
+#include <isr.h>
+#include <kernel/logs.h>
+#include <msr.h>
+#include <paging.h>
+#include <pic.h>
+#include <pio.h>
+#include <ps2_keyboard.h>
+#include <tss.h>
 
 #define IA32_APIC_BASE_MSR 0x1B
 void disable_lapic_and_enable_pic(void) {
@@ -33,15 +33,15 @@ void init_arch(void) {
 	init_tss();
 	putsnl("[ok] Init GDT and TSS successfully");
 
-	/* 
-		* TODO_LAPIC: [LAPIC_DISABLE_HACK]
-		* Limine boots with the Local APIC globally enabled by default. This routes legacy 
-		* 8259 PIC signals to LAPIC LINT0 (which is masked), preventing IRQs like IRQ1 
-		* (Keyboard) from reaching the CPU core.
-		* 
-		* We temporarily power down the LAPIC and route signals to legacy PIC mode here.
-		* REMOVE / REVISIT THIS FUNCTION when implementing modern APIC / IOAPIC support!
-		*/
+	/*
+	 * TODO_LAPIC: [LAPIC_DISABLE_HACK]
+	 * Limine boots with the Local APIC globally enabled by default. This routes legacy
+	 * 8259 PIC signals to LAPIC LINT0 (which is masked), preventing IRQs like IRQ1
+	 * (Keyboard) from reaching the CPU core.
+	 *
+	 * We temporarily power down the LAPIC and route signals to legacy PIC mode here.
+	 * REMOVE / REVISIT THIS FUNCTION when implementing modern APIC / IOAPIC support!
+	 */
 	disable_lapic_and_enable_pic();
 
 	// initialize IDT table
@@ -57,7 +57,7 @@ void init_arch(void) {
 		port_byte_in(0x60);
 	}
 
-	__asm__ volatile ("sti");
+	__asm__ volatile("sti");
 	putsnl("[ok] Init IDT tables successfully");
 
 	pmm_init_regions();

@@ -1,5 +1,5 @@
-#include <int.h>
 #include "pmm.h"
+#include <int.h>
 #include <kernel/kernel.h>
 
 // helper struct for physical address
@@ -84,7 +84,7 @@ void pmm_init_regions(void) {
 	// 1. Mark reported usable RAM regions as free (0)
 	uint32_t entries = memmap->regions_number;
 	for (uint32_t i = 0; i < entries; i++) {
-		if (memmap->region[i].type == MEMMAP_USABLE){
+		if (memmap->region[i].type == MEMMAP_USABLE) {
 			fill_bitmap(memmap->region[i].length, memmap->region[i].base, 0);
 		} else {
 			fill_bitmap(memmap->region[i].length, memmap->region[i].base, 1);
@@ -107,7 +107,8 @@ void pmm_init_regions(void) {
 
 uintptr_t pmm_alloc(uint32_t size) {
 	uint32_t pages = (size + PAGE_SIZE - 1) / PAGE_SIZE;
-	if (pages == 0) return 0;
+	if (pages == 0)
+		return 0;
 
 	uint64_t total = pmm_bitmap->max_rows * BITS_PER_BITMAP_ROW;
 	uint32_t run = 0, start = 0;
@@ -117,7 +118,8 @@ uintptr_t pmm_alloc(uint32_t size) {
 		uint64_t col = i % BITS_PER_BITMAP_ROW;
 
 		if (get_pmm_bit(row, col) == 0) {
-			if (run == 0) start = i;
+			if (run == 0)
+				start = i;
 			if (++run == pages) {
 				uintptr_t phys_addr = get_physical_addr(start / BITS_PER_BITMAP_ROW, start % BITS_PER_BITMAP_ROW);
 				fill_bitmap((uint64_t)pages * PAGE_SIZE, phys_addr, 1);
@@ -136,21 +138,21 @@ void pmm_free(uintptr_t pointer, uint64_t size) {
 }
 
 // Initialize the memory mapped structure to save the mmap of the device
-void fill_memmap_struct(uintptr_t addr, uint64_t len, uint64_t type){
+void fill_memmap_struct(uintptr_t addr, uint64_t len, uint64_t type) {
 	// if the structure hasnt been initialized into memory
 	if (!memmap) {
 		memmap = (struct memmap *)kstate.kernel_virtual_end;
 		memmap->regions_number = 0;
 		memmap->highest_address = 0;
 	}
-		uint32_t idx = memmap->regions_number;
+	uint32_t idx = memmap->regions_number;
 
-		memmap->region[idx].base = addr;
-		memmap->region[idx].length = len;
-		memmap->region[idx].type = type;
-		memmap->regions_number++;
+	memmap->region[idx].base = addr;
+	memmap->region[idx].length = len;
+	memmap->region[idx].type = type;
+	memmap->regions_number++;
 
-		if (memmap->highest_address < (addr + len)) {
-			memmap->highest_address = addr + len;
-		}
+	if (memmap->highest_address < (addr + len)) {
+		memmap->highest_address = addr + len;
+	}
 }

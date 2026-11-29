@@ -10,10 +10,10 @@ struct GDTR {
 struct SystemDescriptor64 {
 	uint16_t limit_low;
 	uint16_t base_low;
-	uint8_t  base_mid;
-	uint8_t  access;
-	uint8_t  flags_limit;
-	uint8_t  base_high_byte;
+	uint8_t base_mid;
+	uint8_t access;
+	uint8_t flags_limit;
+	uint8_t base_high_byte;
 	uint32_t base_high_dword;
 	uint32_t reserved;
 } __attribute__((packed));
