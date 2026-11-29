@@ -19,3 +19,13 @@
 // #define EFER_LME  1
 
 void setup_paging(void);
+
+static inline void load_cr3(void* cr3_value){
+	asm volatile("mov %0, %%cr3" :: "r"((uint64_t)cr3_value) : "memory");
+}
+
+static inline uint64_t read_cr3(void) {
+	uint64_t cr3;
+	asm volatile("mov %%cr3, %0" : "=r"(cr3));
+	return cr3;
+}

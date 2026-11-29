@@ -52,8 +52,12 @@ void map_range(uint64_t *pml4_virt_addr, uint64_t virt, uint64_t phys, uint64_t 
         map_page(pml4_virt_addr, virt + off, phys + off, flags);
 }
 
-static inline void load_cr3(void* cr3_value){
-	asm volatile("mov %0, %%cr3" :: "r"((uint64_t)cr3_value) : "memory");
+uint64_t *as_create(void) {
+	uint64_t *pml4 = phys_to_virt(alloc_table());   // zeroed: lower half empty
+	uint64_t *kernel_pml4 = phys_to_virt(read_cr3() & PTE_ADDR);
+	for (int i = 256; i < 512; i++)
+		pml4[i] = kernel_pml4[i];                   // share kernel PDPTs
+	return pml4;
 }
 
 static uint64_t *construct_pml4(void) {
