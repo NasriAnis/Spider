@@ -27,20 +27,20 @@ static uint64_t alloc_table(void) {
  * Allocate a table if doesnt exist or has no present bit and ret it phys addr,
  * or just directly return the table address if it already exists
  */
-static uint64_t *next_table(uint64_t *table, size_t idx) {
+static uint64_t *next_table(uint64_t *table, size_t idx, uint64_t flags) {
     if (!(table[idx] & PTE_P))
-        table[idx] = alloc_table() | PTE_P | PTE_RW;
+        table[idx] = alloc_table() | PTE_P | PTE_RW | (flags & PTE_US);;
     return (uint64_t *)phys_to_virt(table[idx] & PTE_ADDR);
 }
 
 /*
  * Map a virtual address page to a physical address
  */
-static void map_page(uint64_t *pml4_virt_addr, uint64_t virt, uint64_t phys, uint64_t flags) {
-    uint64_t *pdpt = next_table(pml4_virt_addr, (virt >> 39) & 0x1FF);
-    uint64_t *pd   = next_table(pdpt,           (virt >> 30) & 0x1FF);
-    uint64_t *pt   = next_table(pd,             (virt >> 21) & 0x1FF);
-    pt[(virt >> 12) & 0x1FF] = (phys & PTE_ADDR) | flags | PTE_P;
+static void map_page(uint64_t *pml4, uint64_t virt, uint64_t phys, uint64_t flags) {
+	uint64_t *pdpt = next_table(pml4, (virt >> 39) & 0x1FF, flags);
+	uint64_t *pd   = next_table(pdpt, (virt >> 30) & 0x1FF, flags);
+	uint64_t *pt   = next_table(pd,   (virt >> 21) & 0x1FF, flags);
+	pt[(virt >> 12) & 0x1FF] = (phys & PTE_ADDR) | flags | PTE_P;
 }
 
 /*
@@ -52,20 +52,12 @@ void map_range(uint64_t *pml4_virt_addr, uint64_t virt, uint64_t phys, uint64_t 
         map_page(pml4_virt_addr, virt + off, phys + off, flags);
 }
 
-uint64_t *as_create(void) {
-	uint64_t *pml4 = phys_to_virt(alloc_table());   // zeroed: lower half empty
-	uint64_t *kernel_pml4 = phys_to_virt(read_cr3() & PTE_ADDR);
-	for (int i = 256; i < 512; i++)
-		pml4[i] = kernel_pml4[i];                   // share kernel PDPTs
-	return pml4;
-}
-
-static uint64_t *construct_pml4(void) {
+static uint64_t *construct_pml4(uint64_t flags) {
 	uint64_t *pml4_virt_addr = phys_to_virt(alloc_table());
 
 	// upper half: each entry points to its own empty PDPT (kernel only, no US)
 	for (int i = 256; i < 512; i++)
-		pml4_virt_addr[i] = alloc_table() | PML4_P | PML4_RW;
+		pml4_virt_addr[i] = alloc_table() | flags;
 
 	return pml4_virt_addr;
 }
@@ -74,7 +66,7 @@ static uint64_t *construct_pml4(void) {
 * setup kernel page tables
 */
 void setup_paging(void) {
-	uint64_t *pml4_virt_addr = construct_pml4();
+	uint64_t *pml4_virt_addr = construct_pml4(PML4_P | PML4_RW);
 
 	// 1. HHDM over the memory map
 	for (size_t i = 0; i < memmap->regions_number; i++) {

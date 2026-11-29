@@ -7,6 +7,7 @@
 #define PML4_PWT        (0b1 << 3)
 #define PML4_PCD        (0b1 << 4)
 #define PML4_PDPT(addr) (addr << 12)
+#define PTE_US (1ull << 2)
 
 #define PTE_P    (1ull << 0)
 #define PTE_RW   (1ull << 1)
@@ -19,6 +20,7 @@
 // #define EFER_LME  1
 
 void setup_paging(void);
+uint64_t *as_create(void);
 
 static inline void load_cr3(void* cr3_value){
 	asm volatile("mov %0, %%cr3" :: "r"((uint64_t)cr3_value) : "memory");
