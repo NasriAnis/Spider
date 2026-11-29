@@ -113,3 +113,10 @@ void as_map_user(uint64_t *pml4, uint64_t virt, uint64_t len, uint64_t flags) {
 		map_page(pml4, virt + off, phys, flags | PTE_US);
 	}
 }
+
+uint64_t as_virt_to_phys(uint64_t *pml4, uint64_t virt) {
+	uint64_t *pdpt = phys_to_virt(pml4[(virt >> 39) & 0x1FF] & PTE_ADDR);
+	uint64_t *pd   = phys_to_virt(pdpt[(virt >> 30) & 0x1FF] & PTE_ADDR);
+	uint64_t *pt   = phys_to_virt(pd  [(virt >> 21) & 0x1FF] & PTE_ADDR);
+	return (pt[(virt >> 12) & 0x1FF] & PTE_ADDR) | (virt & 0xFFF);
+}
