@@ -13,6 +13,8 @@
 #include <ps2_keyboard.h>
 #include <tss.h>
 
+#include <tests/test.h>
+
 #define IA32_APIC_BASE_MSR 0x1B
 void disable_lapic_and_enable_pic(void) {
 	/* Clear Bit 11 of IA32_APIC_BASE MSR to disable Local APIC hardware */
@@ -57,6 +59,8 @@ void init_arch(void) {
 		port_byte_in(0x60);
 	}
 
+	serial_init();
+
 	__asm__ volatile("sti");
 	putsnl("[ok] Init IDT tables successfully");
 
@@ -67,6 +71,9 @@ void init_arch(void) {
 	putsnl("[ok] Init Paging successfully");
 
 	reclaim_limine_memory();
+
+	TEST_RUN(user_paging);
+	TEST_DONE();
 
 	show_logs(MISS, ARCH);
 }
