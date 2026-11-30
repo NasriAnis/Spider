@@ -9,6 +9,8 @@ CFLAGS    = -m64 -march=x86-64 -ffreestanding -Wall -Wextra -g \
 			-MMD -MP -mcmodel=kernel -mno-red-zone
 AS        = as -g --64
 
+LINKER := linker.ld
+
 C_SOURCES := $(sort \
     $(shell find $(SRC_DIRS) -name '*.c') \
     $(shell find ../include -name '*.c') \
@@ -25,6 +27,7 @@ ifeq ($(TEST),1)
 CFLAGS    += -DENABLE_TESTS
 C_SOURCES += $(sort $(wildcard $(ROOT)/tests/*.c) \
                     $(wildcard $(ROOT)/tests/amd64/*.c))
+LINKER := linker_test.ld
 endif
 
 OBJS      = $(C_SOURCES:.c=.o) $(S_SOURCES:.s=.o)
@@ -98,7 +101,7 @@ iso: $(TARGET) $(LIMINE_BIN)
 
 $(TARGET): $(OBJS) $(FONT_OBJECT)
 	@mkdir -p $(dir $@)
-	ld -m elf_x86_64 -T linker.ld -o $@ $^
+	ld -m elf_x86_64 -T $(LINKER) -o $@ $^
 
 $(TEST_STAMP):
 	@rm -f $(ROOT)/build/.test_*

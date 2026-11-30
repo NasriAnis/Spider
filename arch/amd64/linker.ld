@@ -52,12 +52,6 @@ SECTIONS
 		__rodata_end = .;
 	} :rodata
 
-	.tests : {
-	    __start_tests = .;
-	    KEEP(*(.tests))
-	    __stop_tests = .;
-	}
-
 	/* Add a .note.gnu.build-id output section in case a build ID flag is added to the */
 	/* linker command. */
 	.note.gnu.build-id : {
