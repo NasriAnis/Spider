@@ -41,3 +41,11 @@ int strcmp(const char *s1, const char *s2) {
 	}
 	return s1[i] - s2[i];
 }
+
+int streq(const char *a, const char *b) {
+	while (*a && *a == *b) {
+		a++;
+		b++;
+	}
+	return *a == *b;
+}

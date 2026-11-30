@@ -22,14 +22,6 @@ static void put_dec(unsigned n) {
 	}
 }
 
-static int streq(const char *a, const char *b) {
-	while (*a && *a == *b) {
-		a++;
-		b++;
-	}
-	return *a == *b;
-}
-
 static int run_one(const test_case *t) {
 	test_failed = 0;
 	serial_puts("  ");
