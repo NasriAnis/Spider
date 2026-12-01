@@ -40,7 +40,7 @@ ISO       = $(ROOT)/build/spider.iso
 ISODIR    = $(ROOT)/build/isodir
 
 QEMU      = qemu-system-x86_64
-QEMU_BASE_FLAGS = -no-reboot -no-shutdown -D qemu.log \
+QEMU_BASE_FLAGS = -no-reboot -D qemu.log \
 		-d int,cpu_reset \
 		-cpu qemu64 \
 		-m 16G \
