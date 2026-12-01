@@ -1,10 +1,13 @@
 #include "test.h"
 #include "qemu.h"
 #include <arch.h>
+#include <string.h>
 
 extern const test_case __start_tests[], __stop_tests[];
 int test_failed;
 
+// converts an unsigned integer into base-10 ASCII text
+// and print it via serial
 static void put_dec(unsigned n) {
 	char buf[12];
 	int i = 0;
@@ -32,7 +35,7 @@ static int run_one(const test_case *t) {
 	return !test_failed;
 }
 
-// Run one test
+// Run one test (dont forget to call test_done to check for errors)
 int run_test(const char *name) {
 	for (const test_case *t = __start_tests; t < __stop_tests; t++) {
 		if (streq(t->name, name))
