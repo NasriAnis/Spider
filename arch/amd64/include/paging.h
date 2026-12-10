@@ -19,7 +19,9 @@
 // #define CR0_PG    1
 // #define EFER_LME  1
 
-void setup_paging(void);
+void setup_kernel_paging(void);
+
+// Address space setup helper functions
 uint64_t *as_create(void);
 void as_map_user(uint64_t *pml4, uint64_t virt, uint64_t len, uint64_t flags);
 uint64_t as_virt_to_phys(uint64_t *pml4, uint64_t virt);

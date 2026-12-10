@@ -67,7 +67,7 @@ static uint64_t *construct_pml4(uint64_t flags) {
 /*
  * setup kernel page tables
  */
-void setup_paging(void) {
+void setup_kernel_paging(void) {
 	uint64_t *pml4_virt_addr = construct_pml4(PML4_P | PML4_RW);
 
 	// 1. HHDM over the memory map

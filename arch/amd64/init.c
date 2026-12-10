@@ -67,7 +67,7 @@ void init_arch(void) {
 	pmm_init_regions();
 	putsnl("[ok] Init PMM successfully");
 
-	setup_paging();
+	setup_kernel_paging();
 	putsnl("[ok] Init Paging successfully");
 
 	reclaim_limine_memory();
