@@ -16,7 +16,6 @@ extern char __data_start[], __data_end[]; // includes .bss
 static uint64_t alloc_table(void) {
 	uint64_t phys = (uint64_t)pmm_alloc(4096);
 	if (!phys) {
-		register_log(FAILS, ARCH, "paging", "out of memory for page tables");
 		for (;;)
 			asm volatile("hlt");
 	}

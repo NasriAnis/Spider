@@ -59,7 +59,6 @@ static void init_bitmap(uintptr_t end_addr) {
 
 	// this is a fatal error if we cannot allocate space for the bitmap
 	if (bitmap_phys_addr == 0) {
-		register_log(FAILS, KERNEL, "PMM", "Failed to locate physical memory for bitmap");
 		PANIC("FAILED TO LOCATE PHYSICAL MEMORY FOR THE BITMAP");
 		return; // Failed to locate physical memory for bitmap
 	}
@@ -129,7 +128,6 @@ uintptr_t pmm_alloc(uint32_t size) {
 			run = 0;
 		}
 	}
-	register_log(FAILS, KERNEL, "PMM", "Cannot allocate out of memory");
 	return 0; // Out of memory
 }
 

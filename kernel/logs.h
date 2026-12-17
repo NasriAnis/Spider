@@ -21,30 +21,6 @@ typedef struct {
 	uintptr_t kernel_virtual_end;
 } KernelState;
 
-enum LogType { NOTICE,
-	MISS,
-	FAILS };
-enum LogAtState { ARCH,
-	KERNEL,
-	USERLAND };
-
-typedef struct {
-	enum LogType log_type;
-	enum LogAtState at_state;
-	char *issuer;
-	char *log_message;
-} LogInfo;
-
-typedef struct {
-	int log_number;
-	LogInfo log[];
-} KernelLogs;
-
 extern KernelState kstate;
-extern KernelLogs klogs;
-
-void register_log(enum LogType log_type, enum LogAtState at_state, char *issuer, char *log_message);
-void show_logs(enum LogType log_type, enum LogAtState at_state);
-char *string_logtype_enum(enum LogType log_type);
 
 #endif /* KERNEL_LOGS_H */

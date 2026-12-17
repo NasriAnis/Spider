@@ -74,6 +74,4 @@ void init_arch(void) {
 
 	TEST_RUN(user_paging);
 	TEST_DONE();
-
-	show_logs(MISS, ARCH);
 }
