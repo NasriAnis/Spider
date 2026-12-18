@@ -19,3 +19,4 @@ struct TSS {
 } __attribute__((packed));
 
 void init_tss(void);
+void set_tss_stack(uint64_t rsp0);
