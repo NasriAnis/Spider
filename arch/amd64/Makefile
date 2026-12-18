@@ -6,7 +6,7 @@ CFLAGS    = -m64 -march=x86-64 -ffreestanding -Wall -Wextra -g \
 			-fno-pie -fno-pic -fno-stack-protector \
 			-I$(ROOT) -I$(ROOT)/lib -I$(ROOT)/drivers -I$(ROOT)/arch/include \
 		 	-I$(ROOT)/arch/amd64/include -I$(ROOT)/shell -I$(ROOT)/deps \
-			-MMD -MP -mcmodel=kernel -mno-red-zone
+			-MMD -MP -mcmodel=kernel -mno-red-zone -mgeneral-regs-only
 AS        = as -g --64
 
 LINKER := linker.ld
