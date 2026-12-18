@@ -51,7 +51,7 @@ static void init_bitmap(uintptr_t end_addr) {
 
 	// Find a usable physical RAM block large enough for the bitmap
 	for (uint32_t i = 0; i < memmap->regions_number; i++) {
-		if (memmap->region[i].length >= required_bytes) {
+		if (memmap->region[i].length >= required_bytes && memmap->region[i].type == MEMMAP_USABLE) {
 			bitmap_phys_addr = memmap->region[i].base;
 			break;
 		}
