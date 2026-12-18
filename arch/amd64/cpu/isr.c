@@ -56,6 +56,7 @@ void cpu_interrupts_setup(void) {
 	for (int i = 0; i < 32; i++) {
 		set_idt_gate(i, (uintptr_t)isr_stub_table[i], 0, 0x8E);
 	}
+	set_idt_gate(8, (uintptr_t)isr8, 1, 0x8E); // #DF uses the IST1 stack from the TSS
 }
 
 /* Exception messages indexed by interrupt vector number */
