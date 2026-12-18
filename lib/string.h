@@ -1,4 +1,3 @@
-void memcpy(char *source, char *dest, int nbytes);
 int strlen(char s[]);
 void append(char s[], char n);
 int tokenize(char *line, char **argv, int max_args);
