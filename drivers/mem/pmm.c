@@ -9,9 +9,9 @@ struct bitmap_loc {
 	uint64_t col;
 };
 
-// bitmap will be mapped later at init_bitmap()
-struct pmm_bitmap *pmm_bitmap = 0;
-struct memmap *memmap = 0;
+static struct mem_map memmap_storage;
+struct mem_map *memmap = &memmap_storage;
+struct pmm_bitmap *pmm_bitmap;
 
 static struct bitmap_loc get_bitmap_addr(uintptr_t phys_addr) {
 	uint64_t frame_index = phys_addr / PAGE_SIZE;
@@ -137,12 +137,6 @@ void pmm_free(uintptr_t pointer, uint64_t size) {
 
 // Initialize the memory mapped structure to save the mmap of the device
 void fill_memmap_struct(uintptr_t addr, uint64_t len, uint64_t type) {
-	// if the structure hasnt been initialized into memory
-	if (!memmap) {
-		memmap = (struct memmap *)kstate.kernel_virtual_end;
-		memmap->regions_number = 0;
-		memmap->highest_address = 0;
-	}
 	uint32_t idx = memmap->regions_number;
 
 	memmap->region[idx].base = addr;
