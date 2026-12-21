@@ -9,22 +9,27 @@ extern char __text_start[], __text_end[];
 extern char __rodata_start[], __rodata_end[];
 extern char __data_start[], __data_end[]; // includes .bss
 
+/*
+ * Memory and associated data that `alloc_table()` will use as a bump allocator.
+ *
+ * This structure is initialized in `init_preallocated_memory()`.
+ */
 static struct {
 	void *base;
 	uint64_t size;
 	void *next_free;
-} paging_memory;
+} preallocated_memory_for_paging;
 
 /*
  * Allocate a 4096 space from the paging memory, zero it out and return
  * its physical address. Panics when there is no space left.
  */
 static uint64_t alloc_table(void) {
-	if ((uint64_t)(paging_memory.next_free - paging_memory.base) >= paging_memory.size)
+	if ((uint64_t)(preallocated_memory_for_paging.next_free - preallocated_memory_for_paging.base) >= preallocated_memory_for_paging.size)
 		PANIC("Ran out of room in paging memory!");
 
-	void *next = paging_memory.next_free;
-	paging_memory.next_free += 4096;
+	void *next = preallocated_memory_for_paging.next_free;
+	preallocated_memory_for_paging.next_free += 4096;
 	memset(next, 0, 4096);
 	return virt_to_phys(next);
 }
@@ -70,9 +75,10 @@ static uint64_t *construct_pml4(uint64_t flags) {
 }
 
 /*
- * Initialize the paging memory area. Panics if we cannot find enough physical memory.
+ * Allocate enough memory for all required page tables and initialize the `preallocated_memory_for_paging` structure.
+ * Panics if there is not enough physical memory available.
  */
-static void init_paging_memory() {
+static void init_preallocated_memory() {
 	uint64_t pml4_count = 1;
 	uint64_t pdpt_count = pml4_count * 512;
 	uint64_t pd_count = pdpt_count * 512;
@@ -83,17 +89,17 @@ static void init_paging_memory() {
 	if (phys_memory == 0)
 		PANIC("Not enough memory for page tables!");
 
-	paging_memory.base = phys_to_virt(phys_memory);
-	paging_memory.size = bytes_needed;
-	paging_memory.next_free = paging_memory.base;
+	preallocated_memory_for_paging.base = phys_to_virt(phys_memory);
+	preallocated_memory_for_paging.size = bytes_needed;
+	preallocated_memory_for_paging.next_free = preallocated_memory_for_paging.base;
 }
 
 /*
  * setup kernel page tables
  */
 void setup_kernel_paging(void) {
-	// 1. Initialize paging memory.
-	init_paging_memory();
+	// 1. Initialize preallocated paging memory.
+	init_preallocated_memory();
 
 	// 2. HHDM over the memory map
 	uint64_t *pml4_virt_addr = construct_pml4(PML4_P | PML4_RW);
