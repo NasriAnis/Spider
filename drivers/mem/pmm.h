@@ -20,18 +20,20 @@ struct pmm_bitmap {
 #define MEMMAP_FRAMEBUFFER 7
 #define MEMMAP_RESERVED_MAPPED 8
 
+#define MEMMAP_MAX 128
+
 struct entries {
 	uintptr_t base;
 	uint64_t length;
 	uint64_t type;
 };
 
-struct memmap {
+struct mem_map {
 	uint32_t regions_number;
 	uint64_t highest_address;
-	struct entries region[];
+	struct entries region[MEMMAP_MAX];
 };
-extern struct memmap *memmap;
+extern struct mem_map *memmap;
 
 void fill_memmap_struct(uintptr_t addr, uint64_t len, uint64_t type);
 
