@@ -25,7 +25,7 @@ static struct {
  * its physical address. Panics when there is no space left.
  */
 static uint64_t alloc_table(void) {
-	if ((uint64_t)(preallocated_memory_for_page_tables.next_free - preallocated_memory_for_page_tables.base) >= preallocated_memory_for_paging.size)
+	if ((uint64_t)(preallocated_memory_for_page_tables.next_free - preallocated_memory_for_page_tables.base) >= preallocated_memory_for_page_tables.size)
 		PANIC("Ran out of room in paging memory!");
 
 	void *next = preallocated_memory_for_page_tables.next_free;
