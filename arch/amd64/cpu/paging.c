@@ -18,18 +18,18 @@ static struct {
 	void *base;
 	uint64_t size;
 	void *next_free;
-} preallocated_memory_for_paging;
+} preallocated_memory_for_page_tables;
 
 /*
  * Allocate a 4096 space from the paging memory, zero it out and return
  * its physical address. Panics when there is no space left.
  */
 static uint64_t alloc_table(void) {
-	if ((uint64_t)(preallocated_memory_for_paging.next_free - preallocated_memory_for_paging.base) >= preallocated_memory_for_paging.size)
+	if ((uint64_t)(preallocated_memory_for_page_tables.next_free - preallocated_memory_for_page_tables.base) >= preallocated_memory_for_paging.size)
 		PANIC("Ran out of room in paging memory!");
 
-	void *next = preallocated_memory_for_paging.next_free;
-	preallocated_memory_for_paging.next_free += 4096;
+	void *next = preallocated_memory_for_page_tables.next_free;
+	preallocated_memory_for_page_tables.next_free += 4096;
 	memset(next, 0, 4096);
 	return virt_to_phys(next);
 }
@@ -75,7 +75,7 @@ static uint64_t *construct_pml4(uint64_t flags) {
 }
 
 /*
- * Allocate enough memory for all required page tables and initialize the `preallocated_memory_for_paging` structure.
+ * Allocate enough memory for all required page tables and initialize the `preallocated_memory_for_page_tables` structure.
  * Panics if there is not enough physical memory available.
  */
 static void init_preallocated_memory() {
@@ -89,9 +89,9 @@ static void init_preallocated_memory() {
 	if (phys_memory == 0)
 		PANIC("Not enough memory for page tables!");
 
-	preallocated_memory_for_paging.base = phys_to_virt(phys_memory);
-	preallocated_memory_for_paging.size = bytes_needed;
-	preallocated_memory_for_paging.next_free = preallocated_memory_for_paging.base;
+	preallocated_memory_for_page_tables.base = phys_to_virt(phys_memory);
+	preallocated_memory_for_page_tables.size = bytes_needed;
+	preallocated_memory_for_page_tables.next_free = preallocated_memory_for_page_tables.base;
 }
 
 /*
