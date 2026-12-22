@@ -1,21 +1,24 @@
 #include <acpi.h>
 #include <drivers/mem/pmm.h>
-#include <io.h>
 #include <stdbool.h>
 #include <string.h>
 
+/*
+ * Validates an ACPI table's checksum. Adding all the bytes of the table should result in 0.
+ */
 static bool validate_checksum(const struct acpi_table_header *header) {
 	uint8_t sum = 0;
 
 	for (size_t i = 0; i < header->length; i++) {
-		printf("%c", ((char *)header)[i]);
 		sum += ((uint8_t *)header)[i];
 	}
-	printf("\n");
 
 	return sum == 0;
 }
 
+/*
+ * Parse the ACPI tables, validate them and store their addresses in `tables`.
+ */
 void acpi_parse_tables(struct acpi_tables *tables, const struct acpi_xsdp *xsdp) {
 	// Trust that limine already did checksum validation on the XSDP.
 	tables->xsdp = xsdp;
