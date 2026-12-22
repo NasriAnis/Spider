@@ -95,6 +95,15 @@ void reclaim_limine_memory(void) {
 
 void xsdp_init(void) {
 	acpi_parse_tables(&kstate.acpi_tables, xsdp_req.response->address);
+	printf("xsdp: %p\n", kstate.acpi_tables.xsdp);
+	printf("xsdt: %p\n", kstate.acpi_tables.xsdt);
+	printf("bgrt: %p\n", kstate.acpi_tables.bgrt);
+	printf("fadt: %p\n", kstate.acpi_tables.fadt);
+	printf("madt: %p\n", kstate.acpi_tables.madt);
+	printf("mcfg: %p\n", kstate.acpi_tables.mcfg);
+	printf("srat: %p\n", kstate.acpi_tables.srat);
+	printf("waet: %p\n", kstate.acpi_tables.waet);
+	printf("dmar: %p\n", kstate.acpi_tables.dmar);
 }
 
 void limine_parse_responses(void) {

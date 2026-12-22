@@ -306,9 +306,7 @@ struct acpi_mcfg {
  */
 struct acpi_xsdt {
 	const struct acpi_table_header header;
-
-	// The number of SDT pointers is determined by `header.length`.
-	const uint64_t sdt_phys[];
+	const uint64_t table_phys_addresses[];
 } __attribute__((packed));
 
 //----------------------------------------------------------------------

@@ -1,21 +1,42 @@
 #include <acpi.h>
 #include <drivers/mem/pmm.h>
+#include <io.h>
+#include <stdbool.h>
 #include <string.h>
 
+static bool validate_checksum(const struct acpi_table_header *header) {
+	uint8_t sum = 0;
+
+	for (size_t i = 0; i < header->length; i++) {
+		printf("%c", ((char *)header)[i]);
+		sum += ((uint8_t *)header)[i];
+	}
+	printf("\n");
+
+	return sum == 0;
+}
+
 void acpi_parse_tables(struct acpi_tables *tables, const struct acpi_xsdp *xsdp) {
+	// Trust that limine already did checksum validation on the XSDP.
 	tables->xsdp = xsdp;
 
 	const struct acpi_xsdt *xsdt = phys_to_virt(xsdp->xsdt_address);
+	if (!validate_checksum(&xsdt->header))
+		// The XSDT is invalid, so we can't trust any table addresses it contains.
+		return;
+
 	tables->xsdt = xsdt;
-	int sdt_count = (xsdt->header.length - sizeof(xsdt->header)) / 8;
-	for (int i = 0; i < sdt_count; i++) {
-		const struct acpi_table_header *header = phys_to_virt(xsdt->sdt_phys[i]);
+	size_t entry_count = (xsdt->header.length - sizeof(xsdt->header)) / 8;
+	for (size_t i = 0; i < entry_count; i++) {
+		const struct acpi_table_header *header = phys_to_virt(xsdt->table_phys_addresses[i]);
+		if (!validate_checksum(header))
+			continue;
 
 		if (strncmp(header->signature, "BGRT", 4) == 0)
 			tables->bgrt = (const struct acpi_bgrt *)header;
-		if (strncmp(header->signature, "FADT", 4) == 0)
+		if (strncmp(header->signature, "FACP", 4) == 0)
 			tables->fadt = (const struct acpi_fadt *)header;
-		if (strncmp(header->signature, "MADT", 4) == 0)
+		if (strncmp(header->signature, "APIC", 4) == 0)
 			tables->madt = (const struct acpi_madt *)header;
 		if (strncmp(header->signature, "MCFG", 4) == 0)
 			tables->mcfg = (const struct acpi_mcfg *)header;
