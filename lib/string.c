@@ -46,11 +46,14 @@ int strcmp(const char *s1, const char *s2) {
 
 int strncmp(const char *s1, const char *s2, size_t length) {
 	size_t i;
-	for (i = 0; s1[i] == s2[i] && i < length; i++) {
+	for (i = 0; i < length; i++) {
+		if (s1[i] != s2[i])
+			return s2[i] - s1[i];
+
 		if (s1[i] == '\0')
-			return 0;
+			break;
 	}
-	return s1[i] - s2[i];
+	return 0;
 }
 
 int streq(const char *a, const char *b) {
