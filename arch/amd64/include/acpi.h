@@ -308,7 +308,7 @@ struct xsdt {
 	const struct sdt_header header;
 
 	// The number of SDT pointers is determined by `header.length`.
-	const uint64_t sdt_pointers[];
+	const uint64_t sdt_phys[];
 } __attribute__((packed));
 
 //----------------------------------------------------------------------
@@ -588,3 +588,5 @@ struct acpi_tables {
 	const struct waet *waet;
 	const struct dmar *dmar;
 } __attribute__((packed));
+
+void acpi_parse_tables(struct acpi_tables *tables, const struct xsdp *xsdp);
