@@ -2,10 +2,6 @@
 
 #include <stdint.h>
 
-// @TODO: Document all of this. Namely:
-//   - Add descriptive comments to each field.
-//   - Write acronym expansions in headers.
-
 /*
  * A common header for all ACPI tables.
  */
