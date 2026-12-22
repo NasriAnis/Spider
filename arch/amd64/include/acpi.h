@@ -7,22 +7,6 @@
 //   - Write acronym expansions in headers.
 
 /*
- * The ACPI XSDP.
- */
-struct acpi_xsdp {
-	const char signature[8];
-	const uint8_t checksum;
-	const char oem_id[6];
-	const uint8_t revision;
-	const uint32_t __rsdt_address; // deprecated since version 2.0
-
-	const uint32_t length;
-	const uint64_t xsdt_address;
-	const uint8_t extended_checksum;
-	const uint8_t reserved[3];
-} __attribute__((packed));
-
-/*
  * A common header for all ACPI tables.
  */
 struct acpi_table_header {
@@ -39,6 +23,30 @@ struct acpi_table_header {
 	const uint32_t creator_revision;
 } __attribute__((packed));
 
+//----------------------------------------------------------------------
+// ACPI eXtended System Description Pointer (XSDP)
+//----------------------------------------------------------------------
+
+/*
+ * The ACPI XSDP.
+ */
+struct acpi_xsdp {
+	const char signature[8];
+	const uint8_t checksum;
+	const char oem_id[6];
+	const uint8_t revision;
+	const uint32_t __rsdt_address; // deprecated since version 2.0
+
+	const uint32_t length;
+	const uint64_t xsdt_address;
+	const uint8_t extended_checksum;
+	const uint8_t reserved[3];
+} __attribute__((packed));
+
+//----------------------------------------------------------------------
+// ACPI Boot Graphics Record Table (BGRT)
+//----------------------------------------------------------------------
+
 /*
  * The ACPI BRGT.
  */
@@ -53,6 +61,10 @@ struct acpi_bgrt {
 	const uint32_t image_x_offset;
 	const uint32_t image_y_offset;
 } __attribute__((packed));
+
+//----------------------------------------------------------------------
+// ACPI Fixed ACPI Description Table (FADT)
+//----------------------------------------------------------------------
 
 /*
  * A structure used for certain entries in the ACPI FADT.
@@ -140,7 +152,7 @@ struct acpi_fadt {
 } __attribute__((packed));
 
 //----------------------------------------------------------------------
-// ACPI MADT
+// ACPI Multiple APIC Description Table (MADT)
 //----------------------------------------------------------------------
 
 /*
@@ -277,7 +289,7 @@ struct acpi_madt_entry_local_x2apic {
 } __attribute__((packed));
 
 //----------------------------------------------------------------------
-// ACPI MCFG
+// ACPI PCI Express Enhanced Configuration Mechanism (MCFG)
 //----------------------------------------------------------------------
 
 /*
@@ -301,6 +313,10 @@ struct acpi_mcfg {
 	const struct acpi_mcfg_base_address_allocation base_address_allocations[];
 } __attribute__((packed));
 
+//----------------------------------------------------------------------
+// ACPI eXtended System Description Table (XSDT)
+//----------------------------------------------------------------------
+
 /*
  * The ACPI XSDT.
  */
@@ -310,11 +326,11 @@ struct acpi_xsdt {
 } __attribute__((packed));
 
 //----------------------------------------------------------------------
-// ACPI SRAT
+// ACPI System/Static Resource Affinity Table (SRAT)
 //----------------------------------------------------------------------
 
 /*
- * SRAS types in the ACPI SRAT.
+ * Entry types in the ACPI SRAT.
  */
 enum acpi_srat_entry_type : uint8_t {
 	ACPI_SRAT_ENTRY_PROCESSOR_LOCAL_APIC = 0,
@@ -323,14 +339,14 @@ enum acpi_srat_entry_type : uint8_t {
 } __attribute__((packed));
 
 /*
- * SRAS flags.
+ * SRAT entry flags.
  */
 #define ACPI_SRAT_ENABLED 0b001
 #define ACPI_SRAT_HOT_PLUGGABLE 0b010
 #define ACPI_SRAT_NON_VOLATILE 0b100
 
 /*
- * SRAT SRAS type 0.
+ * SRAT entry type 0.
  */
 struct acpi_srat_entry_processor_local_apic {
 	const enum acpi_srat_entry_type type; // 0 for this SRAS.
@@ -344,7 +360,7 @@ struct acpi_srat_entry_processor_local_apic {
 } __attribute__((packed));
 
 /*
- * SRAT SRAS type 1.
+ * SRAT entry type 1.
  */
 struct acpi_srat_entry_memory {
 	const enum acpi_srat_entry_type type; // 1 for this SRAS.
@@ -361,7 +377,7 @@ struct acpi_srat_entry_memory {
 } __attribute__((packed));
 
 /*
- * SRAT SRAS type 2.
+ * SRAT entry type 2.
  */
 struct acpi_srat_entry_processor_local_x2apic {
 	const enum acpi_srat_entry_type type; // 2 for this SRAS.
@@ -387,7 +403,7 @@ struct acpi_srat {
 } __attribute__((packed));
 
 //----------------------------------------------------------------------
-// ACPI WAET
+// ACPI Windows ACPI Emulated Devices Table (WAET)
 //----------------------------------------------------------------------
 
 /*
@@ -405,7 +421,7 @@ struct acpi_waet {
 } __attribute__((packed));
 
 //----------------------------------------------------------------------
-// ACPI DMAR
+// ACPI Direct Memory Access Remapping (DMAR)
 //----------------------------------------------------------------------
 
 /*
@@ -572,8 +588,12 @@ struct acpi_dmar {
 	const uint8_t entries[];
 } __attribute__((packed));
 
+//----------------------------------------------------------------------
+// OS Interface
+//----------------------------------------------------------------------
+
 /*
- * Structure containing pointers to all APIC tables.
+ * Pointers to all APIC tables. If a table is not present, the corresponding field will be 0.
  */
 struct acpi_tables {
 	const struct acpi_xsdp *xsdp;
