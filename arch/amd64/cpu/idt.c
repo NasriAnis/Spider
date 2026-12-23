@@ -3,8 +3,8 @@
 
 extern void default_isr_stub(void);
 
-struct InterruptDescriptorEntry IDT[IDT_ENTRIES];
-struct IDTR idtr;
+static struct InterruptDescriptorEntry IDT[IDT_ENTRIES];
+static struct IDTR idtr;
 
 void set_idt_gate(int n, uintptr_t handler, uint8_t ist, uint8_t type_attr) {
 	IDT[n].offset_1 = handler & 0xFFFF;
@@ -17,13 +17,13 @@ void set_idt_gate(int n, uintptr_t handler, uint8_t ist, uint8_t type_attr) {
 }
 
 void load_idt(void) {
-	__asm__ volatile ("lidt %0" :: "m" (idtr));
+	__asm__ volatile("lidt %0" ::"m"(idtr));
 }
 
 void init_idt(void) {
 	/* Fill all 256 gates with default exception handler */
 	for (int i = 0; i < IDT_ENTRIES; i++) {
-		set_idt_gate(i, (uintptr_t)default_isr_stub, 0, 0x8E);
+		set_idt_gate(i, (uintptr_t)default_isr_stub, 0, IDT_INTERRUPT_GATE);
 	}
 
 	/* Remap PIC using port_byte_out */
@@ -34,7 +34,7 @@ void init_idt(void) {
 
 	/* Load IDTR */
 	idtr.limit = (sizeof(struct InterruptDescriptorEntry) * IDT_ENTRIES) - 1;
-	idtr.base  = (uintptr_t)&IDT;
+	idtr.base = (uintptr_t)&IDT;
 
 	load_idt();
 }

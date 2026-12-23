@@ -1,6 +1,6 @@
+#include "vga.h"
 #include <drivers/video/display.h>
 #include <pio.h>
-#include "vga.h"
 
 static unsigned char attr_of(int color) {
 	return color == COLOR_RED ? ATTR_RED : ATTR_WHITE;
@@ -11,7 +11,7 @@ int vga_rows(void) { return ROWS; }
 
 void vga_put_cell(int col, int row, char c, int color) {
 	int off = 2 * (row * COLS + col);
-	VGA_MEM[off]     = c;
+	VGA_MEM[off] = c;
 	VGA_MEM[off + 1] = attr_of(color);
 }
 
@@ -37,14 +37,14 @@ void vga_scroll(void) {
 		vga_put_cell(c, ROWS - 1, ' ', COLOR_WHITE);
 }
 
-int vga_backspace(int current_row, int current_col){
-	if (current_row-1 < 0){
-		vga_put_cell(current_col-1, current_row-1, ' ', COLOR_WHITE);
-		vga_set_cursor(current_col-1, current_row-1);
+int vga_backspace(int current_row, int current_col) {
+	if (current_row - 1 < 0) {
+		vga_put_cell(current_col - 1, current_row - 1, ' ', COLOR_WHITE);
+		vga_set_cursor(current_col - 1, current_row - 1);
 		return 1;
 	}
-	vga_put_cell(current_col-1, current_row, ' ', COLOR_WHITE);
-	vga_set_cursor(current_col-1, current_row);
+	vga_put_cell(current_col - 1, current_row, ' ', COLOR_WHITE);
+	vga_set_cursor(current_col - 1, current_row);
 	return 0;
 }
 
@@ -55,8 +55,7 @@ static struct display_driver vga_driver = {
 	.set_cursor = vga_set_cursor,
 	.backspace = vga_backspace,
 	.clear = vga_clear,
-	.scroll = vga_scroll
-};
+	.scroll = vga_scroll};
 
 void init_vga_text_driver(void) {
 	register_display_driver(&vga_driver);

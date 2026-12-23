@@ -1,7 +1,7 @@
-#include <io.h>
 #include <int.h>
-#include <stdarg.h>
+#include <io.h>
 #include <kernel/console.h>
+#include <stdarg.h>
 #include <stdint.h>
 
 static char *convert(uintptr_t num, int base) {
@@ -29,45 +29,46 @@ void printf(const char *format, ...) {
 		}
 
 		p++;
-		if (*p == '\0') break;          // lone '%' at the end
+		if (*p == '\0')
+			break; // lone '%' at the end
 
 		switch (*p) {
-			case 's': {
-				char *s = va_arg(arg, char *);
-				puts(s ? s : "(null)");
-				break;
+		case 's': {
+			char *s = va_arg(arg, char *);
+			puts(s ? s : "(null)");
+			break;
+		}
+		case 'c':
+			putc((char)va_arg(arg, int));
+			break;
+		case 'x':
+			puts("0x");
+			puts(convert(va_arg(arg, unsigned int), 16));
+			break;
+		case 'u':
+			puts(convert(va_arg(arg, unsigned int), 10));
+			break;
+		case 'd': {
+			int n = va_arg(arg, int);
+			unsigned int u = (unsigned int)n;
+			if (n < 0) {
+				putc('-');
+				u = -u; // safe for INT_MIN
 			}
-			case 'c':
-				putc((char)va_arg(arg, int));
-				break;
-			case 'x':
-				puts("0x");
-				puts(convert(va_arg(arg, unsigned int), 16));
-				break;
-			case 'u':
-				puts(convert(va_arg(arg, unsigned int), 10));
-				break;
-			case 'd': {
-				int n = va_arg(arg, int);
-				unsigned int u = (unsigned int)n;
-				if (n < 0) {
-					putc('-');
-					u = -u;             // safe for INT_MIN
-				}
-				puts(convert(u, 10));
-				break;
-			}
-			case 'p':
-				puts("0x");
-				puts(convert((uintptr_t)va_arg(arg, void *), 16));
-				break;
-			case '%':
-				putc('%');
-				break;
-			default:                    // unknown: print as-is
-				putc('%');
-				putc(*p);
-				break;
+			puts(convert(u, 10));
+			break;
+		}
+		case 'p':
+			puts("0x");
+			puts(convert((uintptr_t)va_arg(arg, void *), 16));
+			break;
+		case '%':
+			putc('%');
+			break;
+		default: // unknown: print as-is
+			putc('%');
+			putc(*p);
+			break;
 		}
 	}
 

@@ -5,3 +5,5 @@
 build
 tmp/
 old/
+Private Notes/
+compile_commands.json

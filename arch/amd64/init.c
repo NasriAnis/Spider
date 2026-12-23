@@ -1,15 +1,21 @@
-#include <io.h>
 #include "boot/limine.h"
-#include <ps2_keyboard.h>
-#include <gdt.h>
-#include <tss.h>
-#include <idt.h>
-#include <pic.h>
-#include <isr.h>
-#include <pio.h>
-#include <msr.h>
-#include <kernel/logs.h>
 #include <arch.h>
+#include <drivers/mem/pmm.h>
+#include <gdt.h>
+#include <idt.h>
+#include <io.h>
+#include <isr.h>
+#include <kernel/alloc.h>
+#include <kernel/kernel.h>
+#include <kernel/kstate.h>
+#include <msr.h>
+#include <paging.h>
+#include <pic.h>
+#include <pio.h>
+#include <ps2_keyboard.h>
+#include <tss.h>
+
+#include <tests/test.h>
 
 #define IA32_APIC_BASE_MSR 0x1B
 void disable_lapic_and_enable_pic(void) {
@@ -24,6 +30,9 @@ void disable_lapic_and_enable_pic(void) {
 }
 
 void init_arch(void) {
+	// First, so messages can go to serial when there is no display
+	serial_init();
+
 	limine_parse_responses();
 	putsnl("[ok] Parse Limine tables successfully");
 
@@ -31,15 +40,15 @@ void init_arch(void) {
 	init_tss();
 	putsnl("[ok] Init GDT and TSS successfully");
 
-	/* 
-		* TODO_LAPIC: [LAPIC_DISABLE_HACK]
-		* Limine boots with the Local APIC globally enabled by default. This routes legacy 
-		* 8259 PIC signals to LAPIC LINT0 (which is masked), preventing IRQs like IRQ1 
-		* (Keyboard) from reaching the CPU core.
-		* 
-		* We temporarily power down the LAPIC and route signals to legacy PIC mode here.
-		* REMOVE / REVISIT THIS FUNCTION when implementing modern APIC / IOAPIC support!
-		*/
+	/*
+	 * TODO_LAPIC: [LAPIC_DISABLE_HACK]
+	 * Limine boots with the Local APIC globally enabled by default. This routes legacy
+	 * 8259 PIC signals to LAPIC LINT0 (which is masked), preventing IRQs like IRQ1
+	 * (Keyboard) from reaching the CPU core.
+	 *
+	 * We temporarily power down the LAPIC and route signals to legacy PIC mode here.
+	 * REMOVE / REVISIT THIS FUNCTION when implementing modern APIC / IOAPIC support!
+	 */
 	disable_lapic_and_enable_pic();
 
 	// initialize IDT table
@@ -51,13 +60,25 @@ void init_arch(void) {
 	ps2_keyboard_init();
 
 	/* Drain any stale PS/2 bytes before enabling interrupts */
-	while (port_byte_in(0x64) & 1) {
-		port_byte_in(0x60);
+	while (port_byte_in(PS2_STATUS_PORT) & 1) {
+		port_byte_in(PS2_DATA_PORT);
 	}
 
-
-	__asm__ volatile ("sti");
+	__asm__ volatile("sti");
 	putsnl("[ok] Init IDT tables successfully");
 
-	show_logs(MISS, ARCH);
+	pmm_init_regions();
+	putsnl("[ok] Init PMM successfully");
+
+	setup_kernel_paging();
+	putsnl("[ok] Init Paging successfully");
+
+	reclaim_limine_memory();
+
+	kheap_init();
+	putsnl("[ok] Init Kernel heap successfully");
+
+	TEST_RUN(user_paging);
+	TEST_RUN(kmalloc);
+	TEST_DONE();
 }

@@ -1,38 +1,15 @@
-#include <io.h>
-#include <int.h>
-#include <shell/shell.h>
-#include <drivers/init.h>
-#include <drivers/mem/pmm.h>
-#include <kernel/console.h>
-#include <kernel/logs.h>
 #include <arch.h>
+#include <drivers/mem/pmm.h>
+#include <int.h>
+#include <io.h>
+#include <kernel/console.h>
+#include <kernel/kstate.h>
 
-KernelState kernel_state = {0};
-KernelLogs kernel_logs;
+KernelState kstate = {0};
 
-void log_kernel_state();
-
-void kmain(void){
-	kernel_logs.log_number = 0;
-
+void kmain(void) {
 	init_arch();
-	init_kernel_utilities();
-	log_kernel_state();
-
 	putsnl("\nWelcome to the Spider Os !\n");
 
-	kernel_shell_run();
-
-	putsnl("Looping...");
-	while (1) {
-	}
-}
-
-void log_kernel_state(){
-	printf("Kernel State:\n");
-	printf("- Kernel Physical base   : %p\n", kernel_state.kernel_physical_base);
-	printf("- Kernel Physical end    : %p\n", kernel_state.kernel_physical_end);
-	printf("- Kernel Virtual base    : %p\n", kernel_state.kernel_virtual_base);
-	printf("- Kernel Virtual end     : %p\n", kernel_state.kernel_virtual_end);
-	printf("- Kernel HHDM offset     : %p\n", kernel_state.hhdm_offset);
+	// Nothing left to do: _start halts the CPU when we return
 }

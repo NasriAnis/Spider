@@ -2,9 +2,9 @@
 #include <pio.h>
 
 #define PIC1_COMMAND 0x20
-#define PIC1_DATA    0x21
+#define PIC1_DATA 0x21
 #define PIC2_COMMAND 0xA0
-#define PIC2_DATA    0xA1
+#define PIC2_DATA 0xA1
 
 void pic_setup_icw(void) {
 	/* ICW1: Start initialization sequence */
@@ -51,7 +51,7 @@ void pic_unmask_irq(uint8_t irq) {
 	if (irq >= 8) {
 		port = PIC2_DATA;
 		irq -= 8;
-		pic_unmask_irq(2);   // slave hangs off master's IRQ2, so it must be open too
+		pic_unmask_irq(2); // slave hangs off master's IRQ2, so it must be open too
 	}
 	port_byte_out(port, port_byte_in(port) & ~(1 << irq));
 }

@@ -1,21 +1,33 @@
 ARCH ?= amd64
 
-.PHONY: all deps run iso debug clean
+# Short output by default, `make V=1` shows the full commands
+ifneq ($(V),1)
+Q := @
+MAKEFLAGS += --no-print-directory
+endif
+
+.PHONY: all deps run iso debug gdb clean test
 
 all: deps
-	make -C arch/$(ARCH)
+	$(Q)$(MAKE) -C arch/$(ARCH)
 
 deps:
-	make -C deps/limine limine
+	$(Q)$(MAKE) $(if $(Q),-s) -C deps/limine limine
 
 run: deps
-	make -C arch/$(ARCH) run
+	$(Q)$(MAKE) -C arch/$(ARCH) run
 
 iso: deps
-	make -C arch/$(ARCH) iso
+	$(Q)$(MAKE) -C arch/$(ARCH) iso
 
 debug: deps
-	make -C arch/$(ARCH) debug
+	$(Q)$(MAKE) -C arch/$(ARCH) debug
+
+gdb: deps
+	$(Q)$(MAKE) -C arch/$(ARCH) gdb
+
+test: deps
+	$(Q)$(MAKE) -C arch/$(ARCH) test TEST=1; rc=$$?; exit $$rc
 
 clean:
-	make -C arch/$(ARCH) clean
+	$(Q)$(MAKE) -C arch/$(ARCH) clean
