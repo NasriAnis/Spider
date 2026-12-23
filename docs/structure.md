@@ -20,6 +20,18 @@ The two sides talk through `arch/include/arch.h`, which lists what every archite
 
 The other direction is fine: architecture code can call the rest of the kernel. The PS/2 driver, for example, passes what it reads to the generic keyboard code.
 
+### Checking the separation
+
+```bash
+make check-arch
+```
+
+This command fails if generic code depends on a specific architecture. It looks for inline assembly and for includes from `arch/amd64/`, then compiles every generic file without the amd64 headers. Run it after changing anything in `kernel/`, `drivers/`, `lib/` or `tests/`.
+
+If it fails, the message shows the file and line. The fix is usually to move the code to `arch/amd64/` and call it through a function in `arch.h`.
+
+`drivers/video/vga.c` is skipped, because it drives hardware that only exists on PCs.
+
 ## Shared state: `kstate`
 
 Some information is needed all over the kernel, like the memory map or the current display driver. It is kept in one global structure, `kstate`, defined in `kernel/kstate.h`:

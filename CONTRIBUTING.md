@@ -25,6 +25,7 @@ PRs that look like AI slop will be closed without review.
 - Keep your PR simple and do only one thing at a time. Split unrelated changes into separate PRs.
 - Open an issue first for large changes (new subsystems, architecture changes, big refactors) so we can agree on the approach before you write code.
 - Add tests in `tests/` (or `tests/<arch>/` for architecture-specific code) for new features and bug fixes. Refer to `docs/writing_test.md`
+- Run `make check-arch` if you changed `kernel/`, `drivers/`, `lib/` or `tests/`. It fails if generic code depends on a specific architecture. Refer to `docs/structure.md`
 - Make sure the kernel builds cleanly and boots in an emulator (e.g. QEMU) before marking the PR ready for review.
 - Follow the existing code style. Match the naming, indentation, and comment style of the surrounding code.
 - Write clear commit messages: a short summary line, then more detail in the body if needed.
