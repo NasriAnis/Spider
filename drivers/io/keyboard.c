@@ -1,7 +1,7 @@
 #include "keyboard.h"
+#include <arch.h>
 #include <io.h>
 #include <kernel/console.h>
-#include <pio.h>
 #include <string.h>
 
 static unsigned char keyboard_map[128] = {
@@ -205,13 +205,13 @@ void keyboard_on_scancode(unsigned char sc) {
 }
 
 char getchar(void) {
+	arch_irq_disable();
 	while (kbd_head == kbd_tail) /* empty */
-		__asm__ volatile("hlt");
+		arch_wait_for_interrupt();
 
-	asm volatile("cli");
 	char c = kbd_buf[kbd_tail];
 	kbd_tail = (kbd_tail + 1) % KBD_BUF_SIZE;
-	asm volatile("sti");
+	arch_irq_enable();
 	return c;
 }
 

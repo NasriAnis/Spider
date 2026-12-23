@@ -29,7 +29,6 @@ typedef struct {
 
 	struct acpi_tables acpi_tables;
 	struct mem_map memmap;
-	uint64_t *kernel_pml4; // virtual address (HHDM)
 	struct display_driver *display;
 } KernelState;
 

@@ -16,11 +16,13 @@ Spider is split in two: code that depends on the processor, and code that doesn'
 | `assets/` | The console font |
 | `deps/` | Limine and the UEFI firmware used by QEMU |
 
-The split isn't perfect yet. For example, `kernel/alloc.c` includes the amd64 paging header, and `drivers/io/keyboard.c` contains a few amd64 instructions. These will have to move before Spider can run on another architecture.
+The two sides talk through `arch/include/arch.h`, which lists what every architecture has to provide: turning interrupts on and off, mapping memory, writing to the serial port. Generic code should only use that, and never include a header from `arch/amd64/`. If something is missing, add a function to `arch.h` and implement it in `arch/amd64/`.
+
+The other direction is fine: architecture code can call the rest of the kernel. The PS/2 driver, for example, passes what it reads to the generic keyboard code.
 
 ## Shared state: `kstate`
 
-Some information is needed all over the kernel, like the memory map or the address of the kernel's page table. It is kept in one global structure, `kstate`, defined in `kernel/kstate.h`:
+Some information is needed all over the kernel, like the memory map or the current display driver. It is kept in one global structure, `kstate`, defined in `kernel/kstate.h`:
 
 | Field | What it holds |
 |---|---|
@@ -29,7 +31,6 @@ Some information is needed all over the kernel, like the memory map or the addre
 | `kernel_virtual_base`, `kernel_virtual_end` | Where the kernel is in virtual memory |
 | `acpi_tables` | Pointers to the ACPI tables that were found |
 | `memmap` | The list of memory regions reported by the bootloader |
-| `kernel_pml4` | The kernel's top-level page table |
 | `display` | The current display driver, or `NULL` if there is no screen |
 
 The rule for adding to it is simple: **if several files need a variable, it goes in `kstate`. If only one file needs it, it is `static` in that file.** The heap's block list, for example, is private to `kernel/alloc.c`, because nothing else should touch it.

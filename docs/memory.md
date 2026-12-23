@@ -58,10 +58,10 @@ This way, a bug that writes over the kernel's code, or jumps into its data, caus
 To map memory yourself:
 
 ```c
-vmm_map_range(kstate.kernel_pml4, virt, phys, length, PTE_RW | PTE_NX);
+arch_map_kernel(virt, phys, length, VM_WRITE);
 ```
 
-`PTE_RW` makes the pages writable and `PTE_NX` forbids running code from them.
+This adds a mapping to the kernel's address space. Pages are read-only by default: `VM_WRITE` makes them writable, and `VM_EXEC` allows running code from them.
 
 ### Address spaces
 

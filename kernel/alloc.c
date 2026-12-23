@@ -1,5 +1,5 @@
 #include "alloc.h"
-#include <arch/amd64/include/paging.h>
+#include <arch.h>
 #include <drivers/mem/pmm.h>
 #include <int.h>
 #include <kernel/kernel.h>
@@ -26,10 +26,7 @@ static int heap_grow(size_t bytes) {
 		uintptr_t phys = pmm_alloc(PAGE_SIZE);
 		if (!phys)
 			return -1;
-		vmm_map_range(
-			kstate.kernel_pml4,
-			heap_end, phys,
-			PAGE_SIZE, PTE_P | PTE_RW | PTE_NX);
+		arch_map_kernel(heap_end, phys, PAGE_SIZE, VM_WRITE);
 		heap_end += PAGE_SIZE;
 	}
 	return 0;
