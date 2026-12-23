@@ -2,6 +2,9 @@
 #include <int.h>
 #include <io.h>
 #include <isr.h>
+#include <paging.h>
+
+#define PAGE_FAULT_VECTOR 14
 
 /* Saved register frame pushed by assembly stub (isr_common_handler_stub) */
 struct registers {
@@ -98,12 +101,20 @@ static const char *exception_messages[32] = {
 	"Reserved"};
 
 void cpu_interrupts_handler(struct registers *regs) {
+	// Read it first: another page fault would overwrite it
+	uint64_t cr2 = read_cr2();
+
 	if (regs->int_no < 32) {
 		eputs("[x] Interrupt occurred: ");
 		eputsnl(exception_messages[regs->int_no]);
 	} else {
 		eputsnl("[x] Unknown Interrupt");
 	}
+
+	printf("    RIP: %p\n", (void *)regs->rip);
+	printf("    Error code: %x\n", (unsigned int)regs->err_code);
+	if (regs->int_no == PAGE_FAULT_VECTOR)
+		printf("    CR2 (faulting address): %p\n", (void *)cr2);
 
 	__asm__ volatile("cli; hlt");
 }
