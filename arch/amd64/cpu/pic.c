@@ -6,6 +6,14 @@
 #define PIC2_COMMAND 0xA0
 #define PIC2_DATA 0xA1
 
+void pic_init(void) {
+	/* Remap PIC using port_byte_out */
+	pic_setup_icw();
+
+	// mask all interupts, will unmask later as needed
+	pic_set_masks(0xFF, 0xFF);
+}
+
 void pic_setup_icw(void) {
 	/* ICW1: Start initialization sequence */
 	port_byte_out(PIC1_COMMAND, 0x11);
