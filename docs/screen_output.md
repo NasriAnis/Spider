@@ -38,15 +38,21 @@ static void putcc(char c, int color) {
 		cur_col = 0;
 		cur_row++;
 	} else {
-		display->put_cell(cur_col, cur_row, c, color);
+		kstate.display->put_cell(cur_col, cur_row, c, color);
 		cur_col++;
-		if (cur_col >= display->cols()) { cur_col = 0; cur_row++; }
+		if (cur_col >= kstate.display->cols()) { cur_col = 0; cur_row++; }
 	}
 
-	if (cur_row >= display->rows()) {
-		display->scroll();
-		cur_row = display->rows() - 1;
+	if (cur_row >= kstate.display->rows()) {
+		kstate.display->scroll();
+		cur_row = kstate.display->rows() - 1;
 	}
-	display->set_cursor(cur_col, cur_row);
+	kstate.display->set_cursor(cur_col, cur_row);
 }
 ```
+
+## When there is no screen
+
+If the boot loader doesn't give us a usable frame buffer, no driver is registered and `kstate.display` stays `NULL`. In that case `putcc()` sends the characters to the serial port instead, so `printf()` and `PANIC()` still work.
+
+To see them in QEMU, add `-serial stdio` to its options.

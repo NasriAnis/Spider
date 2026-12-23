@@ -43,9 +43,8 @@ Add `V=1` to any of them to see the full commands.
 For more info on how to contribute head to [CONTRIBUTING.md](CONTRIBUTING.md).
 
 # Docs
-Various documentations can be found in the `docs/` folder,
-this include some architecture logic, tools used, ambitions
-for this project etc...
+The documentation is in the `docs/` folder. Start with [docs/README.md](docs/README.md),
+which lists every page and a good order to read them in.
 
 # Note
 Since this project is still in active dev, some documentations
