@@ -40,7 +40,7 @@ Finally, the first page, the kernel and the bitmap itself are marked as busy aga
 ## Using the PMM API's
 
 After the bitmap is set up, we can use the PMM API's :
-- `uintptr_t pmm_alloc(uint32_t size);`
+- `uintptr_t pmm_alloc(uint64_t size);`
 - `void pmm_free(uintptr_t pointer, uint64_t size);`
 
 `pmm_alloc` returns the physical address of the first page, or 0 if there isn't enough memory. It searches from the start of the bitmap each time and takes the first free space that is large enough.

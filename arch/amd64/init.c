@@ -71,4 +71,5 @@ void arch_init_paging(void) {
 	reclaim_limine_memory();
 
 	TEST_RUN(user_paging);
+	TEST_RUN(page_table_refill);
 }

@@ -63,6 +63,12 @@ arch_map_kernel(virt, phys, length, VM_WRITE);
 
 This adds a mapping to the kernel's address space. Pages are read-only by default: `VM_WRITE` makes them writable, and `VM_EXEC` allows running code from them.
 
+### Memory for the page tables
+
+Page tables need memory too: about 2 MiB for each GiB that is mapped. Asking the PMM for every single table would be slow, because it searches its bitmap each time. Instead, `init_preallocated_memory()` reads the memory map at boot and reserves enough for all of them at once. Getting a new table is then just a matter of moving a pointer.
+
+When this memory runs out, for example after creating many address spaces, `alloc_table()` gets 64 more pages from the PMM and continues.
+
 ### Address spaces
 
 Each process will have its own address space. The functions for this already exist, but only the tests use them for now:
@@ -88,6 +94,5 @@ The heap is a linked list of blocks. Each block starts with a small header that 
 
 ## Known limits
 
-- The memory for page tables is reserved once at boot, and the amount is miscalculated: about 1 GiB is taken, whatever the machine has. Spider doesn't boot with only 1 GiB of RAM because of this.
 - When `kmalloc()` fails halfway through growing the heap, the pages it already took are lost.
 - The allocators have no locks. They must not be used from an interrupt handler.

@@ -103,13 +103,13 @@ void pmm_init_regions(void) {
 	fill_bitmap(bitmap_size, bitmap_phys, 1);
 }
 
-uintptr_t pmm_alloc(uint32_t size) {
-	uint32_t pages = (size + PAGE_SIZE - 1) / PAGE_SIZE;
+uintptr_t pmm_alloc(uint64_t size) {
+	uint64_t pages = (size + PAGE_SIZE - 1) / PAGE_SIZE;
 	if (pages == 0)
 		return 0;
 
 	uint64_t total = pmm_bitmap->max_rows * BITS_PER_BITMAP_ROW;
-	uint32_t run = 0, start = 0;
+	uint64_t run = 0, start = 0;
 
 	for (uint64_t i = 0; i < total; i++) {
 		uint64_t row = i / BITS_PER_BITMAP_ROW;
@@ -120,7 +120,7 @@ uintptr_t pmm_alloc(uint32_t size) {
 				start = i;
 			if (++run == pages) {
 				uintptr_t phys_addr = get_physical_addr(start / BITS_PER_BITMAP_ROW, start % BITS_PER_BITMAP_ROW);
-				fill_bitmap((uint64_t)pages * PAGE_SIZE, phys_addr, 1);
+				fill_bitmap(pages * PAGE_SIZE, phys_addr, 1);
 				return phys_addr;
 			}
 		} else {

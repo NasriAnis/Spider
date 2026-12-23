@@ -24,13 +24,31 @@ static struct {
 	void *next_free;
 } preallocated_memory_for_page_tables;
 
+// Size of a refill once the preallocated memory is used up
+#define TABLE_POOL_REFILL (64 * PAGE_SIZE)
+
+static int refill_table_pool(uint64_t size) {
+	uintptr_t phys = pmm_alloc(size);
+	if (phys == 0)
+		return -1;
+
+	preallocated_memory_for_page_tables.base = phys_to_virt(phys);
+	preallocated_memory_for_page_tables.size = size;
+	preallocated_memory_for_page_tables.next_free = preallocated_memory_for_page_tables.base;
+	return 0;
+}
+
 /*
  * Allocate a 4096 space from the paging memory, zero it out and return
- * its physical address. Panics when there is no space left.
+ * its physical address. Gets more memory from the PMM when there is no
+ * space left, and panics if there is none.
  */
 static uint64_t alloc_table(void) {
-	if ((uint64_t)(preallocated_memory_for_page_tables.next_free - preallocated_memory_for_page_tables.base) >= preallocated_memory_for_page_tables.size)
-		PANIC("Ran out of room in paging memory!");
+	if ((uint64_t)(preallocated_memory_for_page_tables.next_free - preallocated_memory_for_page_tables.base) >= preallocated_memory_for_page_tables.size) {
+		// A single page may still be available when a full refill is not
+		if (refill_table_pool(TABLE_POOL_REFILL) < 0 && refill_table_pool(PAGE_SIZE) < 0)
+			PANIC("Out of memory for page tables!");
+	}
 
 	void *next = preallocated_memory_for_page_tables.next_free;
 	preallocated_memory_for_page_tables.next_free += PAGE_SIZE;
@@ -50,12 +68,19 @@ static uint64_t *vmm_next_table(uint64_t *table, size_t idx, uint64_t flags) {
 }
 
 /*
+ * Return the page table that covers a virtual address, creating the missing levels
+ */
+static uint64_t *vmm_get_pt(uint64_t *pml4, uint64_t virt, uint64_t flags) {
+	uint64_t *pdpt = vmm_next_table(pml4, (virt >> 39) & 0x1FF, flags);
+	uint64_t *pd = vmm_next_table(pdpt, (virt >> 30) & 0x1FF, flags);
+	return vmm_next_table(pd, (virt >> 21) & 0x1FF, flags);
+}
+
+/*
  * Map a virtual address page to a physical address
  */
 static void vmm_map_page(uint64_t *pml4, uint64_t virt, uint64_t phys, uint64_t flags) {
-	uint64_t *pdpt = vmm_next_table(pml4, (virt >> 39) & 0x1FF, flags);
-	uint64_t *pd = vmm_next_table(pdpt, (virt >> 30) & 0x1FF, flags);
-	uint64_t *pt = vmm_next_table(pd, (virt >> 21) & 0x1FF, flags);
+	uint64_t *pt = vmm_get_pt(pml4, virt, flags);
 	pt[(virt >> 12) & 0x1FF] = (phys & PTE_ADDR) | flags | PTE_P;
 }
 
@@ -64,8 +89,16 @@ static void vmm_map_page(uint64_t *pml4, uint64_t virt, uint64_t phys, uint64_t 
  * by page offset 4069
  */
 static void vmm_map_range(uint64_t *pml4_virt_addr, uint64_t virt, uint64_t phys, uint64_t len, uint64_t flags) {
-	for (uint64_t off = 0; off < len; off += PAGE_SIZE)
-		vmm_map_page(pml4_virt_addr, virt + off, phys + off, flags);
+	uint64_t *pt = NULL;
+
+	for (uint64_t off = 0; off < len; off += PAGE_SIZE) {
+		size_t idx = ((virt + off) >> 12) & 0x1FF;
+
+		// A page table covers 2 MiB, so only walk the levels when entering a new one
+		if (pt == NULL || idx == 0)
+			pt = vmm_get_pt(pml4_virt_addr, virt + off, flags);
+		pt[idx] = ((phys + off) & PTE_ADDR) | flags | PTE_P;
+	}
 }
 
 void arch_map_kernel(uintptr_t virt, uintptr_t phys, size_t len, uint32_t flags) {
@@ -89,23 +122,28 @@ static uint64_t *construct_pml4(uint64_t flags) {
 }
 
 /*
- * Allocate enough memory for all required page tables and initialize the `preallocated_memory_for_page_tables` structure.
+ * Allocate enough memory for the page tables of the HHDM and the kernel image, and initialize the
+ * `preallocated_memory_for_page_tables` structure.
  * Panics if there is not enough physical memory available.
  */
 static void init_preallocated_memory() {
-	uint64_t pml4_count = 1;
-	uint64_t pdpt_count = pml4_count * 512;
-	uint64_t pd_count = pdpt_count * 512;
-	uint64_t pt_count = pd_count * 512;
-	uint64_t bytes_needed = (pml4_count + pdpt_count + pd_count + pt_count) * PAGE_SIZE;
+	// PML4 and the 256 PDPTs of the upper half, see construct_pml4()
+	uint64_t tables = 1 + 256;
 
-	uint64_t phys_memory = pmm_alloc(bytes_needed);
-	if (phys_memory == 0)
+	for (size_t i = 0; i < kstate.memmap.regions_number; i++) {
+		struct entries *region = &kstate.memmap.region[i];
+		if (region->type == MEMMAP_BAD_MEMORY || region->length == 0)
+			continue;
+
+		uint64_t first = region->base;
+		uint64_t last = region->base + region->length - 1;
+		tables += (last >> 21) - (first >> 21) + 1; // one PT per 2 MiB
+		tables += (last >> 30) - (first >> 30) + 1; // one PD per 1 GiB
+	}
+
+	// The kernel image only needs a few tables, a refill is more than enough
+	if (refill_table_pool(tables * PAGE_SIZE + TABLE_POOL_REFILL) < 0)
 		PANIC("Not enough memory for page tables!");
-
-	preallocated_memory_for_page_tables.base = phys_to_virt(phys_memory);
-	preallocated_memory_for_page_tables.size = bytes_needed;
-	preallocated_memory_for_page_tables.next_free = preallocated_memory_for_page_tables.base;
 }
 
 /*

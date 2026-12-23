@@ -29,3 +29,18 @@ TEST(user_paging) {
 	ASSERT_EQ(va, 0xAAAA);
 	ASSERT_EQ(vb, 0xBBBB);
 }
+
+#define REFILL_PAGES 1024
+
+// Maps more pages than the preallocated memory has left
+TEST(page_table_refill) {
+	uint64_t *as = as_create();
+	as_map_user(as, 0x400000, REFILL_PAGES * PAGE_SIZE, PTE_RW | PTE_NX);
+
+	for (uint64_t i = 0; i < REFILL_PAGES; i++)
+		*(volatile uint64_t *)phys_to_virt(as_virt_to_phys(as, 0x400000 + i * PAGE_SIZE)) = i;
+
+	// A page given out twice would hold a later value
+	for (uint64_t i = 0; i < REFILL_PAGES; i++)
+		ASSERT_EQ(*(volatile uint64_t *)phys_to_virt(as_virt_to_phys(as, 0x400000 + i * PAGE_SIZE)), i);
+}
