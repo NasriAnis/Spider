@@ -190,8 +190,8 @@ struct __attribute__((packed)) acpi_madt_entry_header {
 /*
  * Flags for ACPI MADT entry type 0.
  */
-#define ACPI_MADT_LOCAL_APIC_ENABLED 0x1
-#define ACPI_MADT_LOCAL_APIC_ONLINE_CAPABLE 0x2
+#define ACPI_MADT_LOCAL_APIC_ENABLED 0b01
+#define ACPI_MADT_LOCAL_APIC_ONLINE_CAPABLE 0b10
 
 /*
  * ACPI MADT entry type 0.
@@ -617,7 +617,6 @@ void acpi_parse_tables(struct acpi_tables *tables, const struct acpi_xsdp *xsdp)
  *   // A pointer to the current entry is available in iterator.entry.
  * }
  */
-
 struct acpi_madt_entry_iterator {
 	const struct acpi_madt_entry_header *base;
 	const size_t max_bytes;
