@@ -1,5 +1,6 @@
 #include <drivers/mem/pmm.h>
 #include <int.h>
+#include <mem.h>
 
 void memset(void *dest, uint8_t val, size_t len) {
 	uint8_t *temp = (uint8_t *)dest;
