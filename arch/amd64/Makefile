@@ -1,5 +1,5 @@
 ROOT := $(abspath ../..)
-SRC_DIRS := $(ROOT)/kernel $(ROOT)/drivers $(ROOT)/lib $(ROOT)/shell $(CURDIR)
+SRC_DIRS := $(ROOT)/kernel $(ROOT)/drivers $(ROOT)/lib $(CURDIR)
 
 # Short output by default, `make V=1` shows the full commands
 ifneq ($(V),1)
@@ -14,7 +14,7 @@ CC        = gcc
 CFLAGS    = -m64 -march=x86-64 -ffreestanding -Wall -Wextra -g \
 			-fno-pie -fno-pic -fno-stack-protector \
 			-I$(ROOT) -I$(ROOT)/lib -I$(ROOT)/drivers -I$(ROOT)/arch/include \
-		 	-I$(ROOT)/arch/amd64/include -I$(ROOT)/shell -I$(ROOT)/deps \
+		 	-I$(ROOT)/arch/amd64/include -I$(ROOT)/deps \
 			-MMD -MP -mcmodel=kernel -mno-red-zone -mgeneral-regs-only \
 			-fmacro-prefix-map=$(ROOT)/= # __FILE__ relative to the project root
 AS        = as -g --64
