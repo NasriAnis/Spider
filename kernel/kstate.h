@@ -1,7 +1,7 @@
 #ifndef KERNEL_KSTATE_H
 #define KERNEL_KSTATE_H
 
-#include <acpi.h>
+#include <drivers/acpi/acpi.h>
 #include <drivers/mem/memmap.h>
 #include <int.h>
 

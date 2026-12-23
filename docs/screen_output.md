@@ -2,7 +2,7 @@
 
 Depending on the registered driver at the screen output will be different and this gets chosen by the boot loader.
 
-for now only the linear frame buffer and VGA (not really used) are supported.
+for now only the linear frame buffer is supported.
 
 ## How everything is set up
 

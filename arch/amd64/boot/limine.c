@@ -1,5 +1,5 @@
 #include "limine.h"
-#include <acpi.h>
+#include <drivers/acpi/acpi.h>
 #include <drivers/mem/pmm.h>
 #include <drivers/video/fb.h>
 #include <int.h>

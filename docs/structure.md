@@ -5,12 +5,12 @@ Spider is split in two: code that depends on the processor, and code that doesn'
 | Folder | What it contains |
 |---|---|
 | `arch/amd64/boot/` | The entry point (`boot.s`) and the code that reads Limine's answers |
-| `arch/amd64/cpu/` | GDT, TSS, interrupts, paging and ACPI |
+| `arch/amd64/cpu/` | GDT, TSS, interrupts and paging |
 | `arch/amd64/drivers/` | Drivers for PC hardware: serial port and PS/2 keyboard |
 | `arch/amd64/include/` | Headers for amd64 code |
 | `arch/include/` | What the generic code can expect from every architecture |
 | `kernel/` | `kmain()`, the console, the heap and the shared kernel state |
-| `drivers/` | Display, font, keyboard input and the physical memory manager |
+| `drivers/` | Display, font, keyboard input, ACPI tables and the physical memory manager |
 | `lib/` | Small helpers: strings, memory functions and `printf` |
 | `tests/` | Tests that run inside the kernel |
 | `assets/` | The console font |
