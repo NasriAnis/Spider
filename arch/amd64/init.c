@@ -7,7 +7,7 @@
 #include <isr.h>
 #include <kernel/alloc.h>
 #include <kernel/kernel.h>
-#include <kernel/logs.h>
+#include <kernel/kstate.h>
 #include <msr.h>
 #include <paging.h>
 #include <pic.h>

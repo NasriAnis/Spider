@@ -1,7 +1,7 @@
 #include <gdt.h>
 
-uint64_t GDT[GDT_ENTRIES];
-struct GDTR gdtr;
+static uint64_t GDT[GDT_ENTRIES];
+static struct GDTR gdtr;
 
 void set_gdt_tss(int index, uintptr_t tss_addr, uint32_t tss_size) {
 	struct SystemDescriptor64 *desc = (struct SystemDescriptor64 *)&GDT[index];

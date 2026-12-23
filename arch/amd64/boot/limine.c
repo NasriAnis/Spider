@@ -3,7 +3,7 @@
 #include <drivers/mem/pmm.h>
 #include <drivers/video/fb.h>
 #include <int.h>
-#include <kernel/logs.h>
+#include <kernel/kstate.h>
 #include <limine-protocol/include/limine.h>
 
 #define LIMINE_REVISION 6
@@ -82,8 +82,8 @@ void hhdm_init(void) {
 }
 
 void reclaim_limine_memory(void) {
-	for (size_t i = 0; i < memmap->regions_number; i++) {
-		struct entries *e = &memmap->region[i];
+	for (size_t i = 0; i < kstate.memmap.regions_number; i++) {
+		struct entries *e = &kstate.memmap.region[i];
 		if (e->type != MEMMAP_BOOTLOADER_RECLAIMABLE)
 			continue;
 

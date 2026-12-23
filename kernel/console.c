@@ -1,5 +1,6 @@
 #include <drivers/video/display.h>
 #include <io.h>
+#include <kernel/kstate.h>
 
 static int cur_col = 0;
 static int cur_row = 0;
@@ -9,19 +10,19 @@ static void putcc(char c, int color) {
 		cur_col = 0;
 		cur_row++;
 	} else {
-		display->put_cell(cur_col, cur_row, c, color);
+		kstate.display->put_cell(cur_col, cur_row, c, color);
 		cur_col++;
-		if (cur_col >= display->cols()) {
+		if (cur_col >= kstate.display->cols()) {
 			cur_col = 0;
 			cur_row++;
 		}
 	}
 
-	if (cur_row >= display->rows()) {
-		display->scroll();
-		cur_row = display->rows() - 1;
+	if (cur_row >= kstate.display->rows()) {
+		kstate.display->scroll();
+		cur_row = kstate.display->rows() - 1;
 	}
-	display->set_cursor(cur_col, cur_row);
+	kstate.display->set_cursor(cur_col, cur_row);
 }
 
 static void putsc(char *s, int color) {
@@ -34,7 +35,7 @@ void putc(char c) {
 }
 
 void backspace() {
-	if (display->backspace(cur_row, cur_col)) {
+	if (kstate.display->backspace(cur_row, cur_col)) {
 		cur_col -= 1;
 		cur_row -= 1;
 	} else {
@@ -54,7 +55,7 @@ void eputsnl(char *m) {
 }
 
 void cls(void) {
-	display->clear();
+	kstate.display->clear();
 	cur_col = 0;
 	cur_row = 0;
 }

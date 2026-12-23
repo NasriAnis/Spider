@@ -2,7 +2,7 @@
 #include <tss.h>
 
 static uint8_t double_fault_stack[16384]; // 16KB dedicated stack for #DF
-struct TSS tss;
+static struct TSS tss;
 
 void set_tss_stack(uint64_t rsp0) {
 	tss.rsp0 = rsp0;

@@ -1,4 +1,8 @@
+#ifndef KERNEL_H
+#define KERNEL_H
+
 #include <io.h>
+#include <kernel/kstate.h>
 
 #define PANIC(fmt, ...)                                                       \
 	do {                                                                      \
@@ -19,3 +23,5 @@
  * in a phys addr format
  */
 #define KPHYS(v) ((uint64_t)(v) - kstate.kernel_virtual_base + kstate.kernel_physical_base)
+
+#endif /* KERNEL_H */

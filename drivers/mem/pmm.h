@@ -1,39 +1,13 @@
+#ifndef PMM_H
+#define PMM_H
+
 #include <int.h>
-#include <kernel/logs.h>
+#include <kernel/kstate.h>
 
 struct pmm_bitmap {
 	uint8_t *data;
 	uint32_t max_rows;
 };
-
-/*
- * Memory map regions strcutre gathered from LMINE
- */
-
-#define MEMMAP_USABLE 0
-#define MEMMAP_RESERVED 1
-#define MEMMAP_ACPI_RECLAIMABLE 2
-#define MEMMAP_ACPI_NVS 3
-#define MEMMAP_BAD_MEMORY 4
-#define MEMMAP_BOOTLOADER_RECLAIMABLE 5
-#define MEMMAP_EXECUTABLE_AND_MODULES 6
-#define MEMMAP_FRAMEBUFFER 7
-#define MEMMAP_RESERVED_MAPPED 8
-
-#define MEMMAP_MAX 128
-
-struct entries {
-	uintptr_t base;
-	uint64_t length;
-	uint64_t type;
-};
-
-struct mem_map {
-	uint32_t regions_number;
-	uint64_t highest_address;
-	struct entries region[MEMMAP_MAX];
-};
-extern struct mem_map *memmap;
 
 void fill_memmap_struct(uintptr_t addr, uint64_t len, uint64_t type);
 
@@ -58,3 +32,5 @@ static inline void *phys_to_virt(uintptr_t phys) {
 static inline uintptr_t virt_to_phys(void *virt) {
 	return (uintptr_t)virt - kstate.hhdm_offset;
 }
+
+#endif /* PMM_H */

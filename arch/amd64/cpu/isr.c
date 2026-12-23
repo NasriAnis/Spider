@@ -60,7 +60,7 @@ void cpu_interrupts_setup(void) {
 }
 
 /* Exception messages indexed by interrupt vector number */
-const char *exception_messages[32] = {
+static const char *exception_messages[32] = {
 	"Division By Zero",
 	"Debug",
 	"Non Maskable Interrupt",

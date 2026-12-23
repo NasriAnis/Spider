@@ -8,8 +8,6 @@ struct display_driver {
 	void (*scroll)(void);
 };
 
-extern struct display_driver *display;
-
 void register_display_driver(struct display_driver *driver);
 
 enum { COLOR_WHITE,

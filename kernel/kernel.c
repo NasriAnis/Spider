@@ -3,12 +3,10 @@
 #include <int.h>
 #include <io.h>
 #include <kernel/console.h>
-#include <kernel/logs.h>
+#include <kernel/kstate.h>
 #include <shell/shell.h>
 
 KernelState kstate = {0};
-
-void log_kernel_state();
 
 void kmain(void) {
 	init_arch();

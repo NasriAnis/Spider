@@ -9,9 +9,7 @@ struct bitmap_loc {
 	uint64_t col;
 };
 
-static struct mem_map memmap_storage;
-struct mem_map *memmap = &memmap_storage;
-struct pmm_bitmap *pmm_bitmap;
+static struct pmm_bitmap *pmm_bitmap;
 
 static struct bitmap_loc get_bitmap_addr(uintptr_t phys_addr) {
 	uint64_t frame_index = phys_addr / PMM_PAGE_SIZE;
@@ -50,9 +48,9 @@ static void init_bitmap(uintptr_t end_addr) {
 	uintptr_t bitmap_phys_addr = 0;
 
 	// Find a usable physical RAM block large enough for the bitmap
-	for (uint32_t i = 0; i < memmap->regions_number; i++) {
-		if (memmap->region[i].length >= required_bytes && memmap->region[i].type == MEMMAP_USABLE) {
-			bitmap_phys_addr = memmap->region[i].base;
+	for (uint32_t i = 0; i < kstate.memmap.regions_number; i++) {
+		if (kstate.memmap.region[i].length >= required_bytes && kstate.memmap.region[i].type == MEMMAP_USABLE) {
+			bitmap_phys_addr = kstate.memmap.region[i].base;
 			break;
 		}
 	}
@@ -78,15 +76,15 @@ static void init_bitmap(uintptr_t end_addr) {
  * Public Physical memory managment fonctions
  */
 void pmm_init_regions(void) {
-	init_bitmap(memmap->highest_address);
+	init_bitmap(kstate.memmap.highest_address);
 
 	// 1. Mark reported usable RAM regions as free (0)
-	uint32_t entries = memmap->regions_number;
+	uint32_t entries = kstate.memmap.regions_number;
 	for (uint32_t i = 0; i < entries; i++) {
-		if (memmap->region[i].type == MEMMAP_USABLE) {
-			fill_bitmap(memmap->region[i].length, memmap->region[i].base, 0);
+		if (kstate.memmap.region[i].type == MEMMAP_USABLE) {
+			fill_bitmap(kstate.memmap.region[i].length, kstate.memmap.region[i].base, 0);
 		} else {
-			fill_bitmap(memmap->region[i].length, memmap->region[i].base, 1);
+			fill_bitmap(kstate.memmap.region[i].length, kstate.memmap.region[i].base, 1);
 		}
 	}
 
@@ -137,14 +135,14 @@ void pmm_free(uintptr_t pointer, uint64_t size) {
 
 // Initialize the memory mapped structure to save the mmap of the device
 void fill_memmap_struct(uintptr_t addr, uint64_t len, uint64_t type) {
-	uint32_t idx = memmap->regions_number;
+	uint32_t idx = kstate.memmap.regions_number;
 
-	memmap->region[idx].base = addr;
-	memmap->region[idx].length = len;
-	memmap->region[idx].type = type;
-	memmap->regions_number++;
+	kstate.memmap.region[idx].base = addr;
+	kstate.memmap.region[idx].length = len;
+	kstate.memmap.region[idx].type = type;
+	kstate.memmap.regions_number++;
 
-	if (memmap->highest_address < (addr + len)) {
-		memmap->highest_address = addr + len;
+	if (kstate.memmap.highest_address < (addr + len)) {
+		kstate.memmap.highest_address = addr + len;
 	}
 }

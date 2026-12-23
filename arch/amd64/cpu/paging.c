@@ -104,12 +104,12 @@ void setup_kernel_paging(void) {
 	// 2. HHDM over the memory map
 	uint64_t *pml4_virt_addr = construct_pml4(PML4_P | PML4_RW);
 
-	for (size_t i = 0; i < memmap->regions_number; i++) {
-		if (memmap->region[i].type == MEMMAP_BAD_MEMORY)
+	for (size_t i = 0; i < kstate.memmap.regions_number; i++) {
+		if (kstate.memmap.region[i].type == MEMMAP_BAD_MEMORY)
 			continue;
 		// base and end are physical addresses
-		uint64_t base = memmap->region[i].base & ~0xFFFull;
-		uint64_t end = (memmap->region[i].base + memmap->region[i].length + 0xFFF) & ~0xFFFull;
+		uint64_t base = kstate.memmap.region[i].base & ~0xFFFull;
+		uint64_t end = (kstate.memmap.region[i].base + kstate.memmap.region[i].length + 0xFFF) & ~0xFFFull;
 		vmm_map_range(pml4_virt_addr, (uint64_t)phys_to_virt(base), base, end - base, PTE_RW | PTE_NX);
 	}
 
@@ -127,6 +127,7 @@ void setup_kernel_paging(void) {
 		__data_end - __data_start, PTE_RW | PTE_NX); // RW
 
 	// 3. Switch
+	kstate.kernel_pml4 = pml4_virt_addr;
 	load_cr3((void *)virt_to_phys(pml4_virt_addr));
 }
 
@@ -137,9 +138,8 @@ void setup_kernel_paging(void) {
  */
 uint64_t *as_create(void) {
 	uint64_t *pml4 = phys_to_virt(alloc_table()); // zeroed: lower half empty
-	uint64_t *kernel_pml4 = phys_to_virt(read_cr3() & PTE_ADDR);
 	for (int i = 256; i < 512; i++)
-		pml4[i] = kernel_pml4[i]; // share kernel PDPTs
+		pml4[i] = kstate.kernel_pml4[i]; // share kernel PDPTs
 	return pml4;
 }
 

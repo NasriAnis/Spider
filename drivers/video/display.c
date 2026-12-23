@@ -1,7 +1,6 @@
 #include "display.h"
-
-struct display_driver *display = 0;
+#include <kernel/kstate.h>
 
 void register_display_driver(struct display_driver *driver) {
-	display = driver;
+	kstate.display = driver;
 }

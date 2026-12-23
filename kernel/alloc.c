@@ -26,7 +26,7 @@ static int heap_grow(size_t bytes) {
 		if (!phys)
 			return -1;
 		vmm_map_range(
-			phys_to_virt(read_cr3() & PTE_ADDR),
+			kstate.kernel_pml4,
 			heap_end, phys,
 			HEAP_PAGE_SIZE, PTE_P | PTE_RW | PTE_NX);
 		heap_end += HEAP_PAGE_SIZE;

@@ -3,8 +3,8 @@
 
 extern void default_isr_stub(void);
 
-struct InterruptDescriptorEntry IDT[IDT_ENTRIES];
-struct IDTR idtr;
+static struct InterruptDescriptorEntry IDT[IDT_ENTRIES];
+static struct IDTR idtr;
 
 void set_idt_gate(int n, uintptr_t handler, uint8_t ist, uint8_t type_attr) {
 	IDT[n].offset_1 = handler & 0xFFFF;

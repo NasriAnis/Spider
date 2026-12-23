@@ -4,7 +4,7 @@
 #include <pio.h>
 #include <string.h>
 
-unsigned char keyboard_map[128] = {
+static unsigned char keyboard_map[128] = {
 	0,
 	0,
 	'1',
@@ -77,7 +77,7 @@ unsigned char keyboard_map[128] = {
 	0,
 	0,
 };
-unsigned char keyboard_map_shift[128] = {
+static unsigned char keyboard_map_shift[128] = {
 	0,
 	0,
 	'!',
