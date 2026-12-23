@@ -3,6 +3,7 @@
 #include <drivers/mem/pmm.h>
 #include <drivers/video/fb.h>
 #include <int.h>
+#include <kernel/kernel.h>
 #include <kernel/kstate.h>
 #include <limine-protocol/include/limine.h>
 
@@ -28,6 +29,10 @@ __attribute__((used, section(".limine_requests"))) static volatile struct limine
 
 __attribute__((used, section(".limine_requests"))) static volatile struct limine_rsdp_request xsdp_req = {
 	.id = LIMINE_RSDP_REQUEST_ID,
+	.revision = 0};
+
+__attribute__((used, section(".limine_requests"))) static volatile struct limine_firmware_type_request firmware_req = {
+	.id = LIMINE_FIRMWARE_TYPE_REQUEST_ID,
 	.revision = 0};
 
 __attribute__((used, section(".limine_requests_start"))) static volatile uint64_t limine_requests_start[4] = LIMINE_REQUESTS_START_MARKER;
@@ -60,6 +65,12 @@ void fb_init(void) {
 		}
 		init_fb_driver((uintptr_t)framebuffer->address, framebuffer->width, framebuffer->height, framebuffer->pitch);
 	}
+}
+
+// Only UEFI is supported. Call after fb_init() so the message can be displayed
+static void require_uefi(void) {
+	if (firmware_req.response != NULL && firmware_req.response->firmware_type == LIMINE_FIRMWARE_TYPE_X86BIOS)
+		PANIC("Legacy BIOS is not supported, please boot with UEFI");
 }
 
 void mmap_init(void) {
@@ -103,6 +114,7 @@ void limine_parse_responses(void) {
 
 	get_kernel_addr();
 	fb_init();
+	require_uefi();
 	mmap_init();
 	hhdm_init();
 	xsdp_init();
