@@ -30,6 +30,9 @@ void disable_lapic_and_enable_pic(void) {
 }
 
 void init_arch(void) {
+	// First, so messages can go to serial when there is no display
+	serial_init();
+
 	limine_parse_responses();
 	putsnl("[ok] Parse Limine tables successfully");
 
@@ -60,8 +63,6 @@ void init_arch(void) {
 	while (port_byte_in(PS2_STATUS_PORT) & 1) {
 		port_byte_in(PS2_DATA_PORT);
 	}
-
-	serial_init();
 
 	__asm__ volatile("sti");
 	putsnl("[ok] Init IDT tables successfully");
