@@ -63,6 +63,10 @@ static void split(block_t *b, size_t size) {
 void *kmalloc(size_t size) {
 	if (!size)
 		return NULL;
+
+	if (!size || size > HEAP_MAX - HEAP_START)
+		return NULL;
+
 	size = ALIGN_UP(size, ALIGN);
 
 	block_t *b = heap_head, *last = NULL;
