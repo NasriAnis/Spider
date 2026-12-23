@@ -138,6 +138,9 @@ void pmm_free(uintptr_t pointer, uint64_t size) {
 void fill_memmap_struct(uintptr_t addr, uint64_t len, uint64_t type) {
 	uint32_t idx = kstate.memmap.regions_number;
 
+	if (idx >= MEMMAP_MAX)
+		PANIC("Too many memory map regions (max %d)", MEMMAP_MAX);
+
 	kstate.memmap.region[idx].base = addr;
 	kstate.memmap.region[idx].length = len;
 	kstate.memmap.region[idx].type = type;

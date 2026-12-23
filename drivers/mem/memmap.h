@@ -17,7 +17,7 @@
 #define MEMMAP_FRAMEBUFFER 7
 #define MEMMAP_RESERVED_MAPPED 8
 
-#define MEMMAP_MAX 128
+#define MEMMAP_MAX 256
 
 struct entries {
 	uintptr_t base;
