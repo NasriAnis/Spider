@@ -50,6 +50,10 @@ static void init_bitmap(uintptr_t end_addr) {
 
 	// Find a usable physical RAM block large enough for the bitmap
 	for (uint32_t i = 0; i < kstate.memmap.regions_number; i++) {
+		// Page 0 is reserved, see pmm_init_regions()
+		if (kstate.memmap.region[i].base == 0)
+			continue;
+
 		if (kstate.memmap.region[i].length >= required_bytes && kstate.memmap.region[i].type == MEMMAP_USABLE) {
 			bitmap_phys_addr = kstate.memmap.region[i].base;
 			break;
