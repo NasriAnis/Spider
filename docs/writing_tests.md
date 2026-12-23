@@ -12,7 +12,7 @@ Spider runs in-kernel tests inside QEMU by compiling the kernel with `TEST=1` (`
 
 - `tests/test.h` — `TEST()`, `ASSERT()`, `ASSERT_EQ()`, `TEST_RUN()`, and `TEST_DONE()` macros.
 - `tests/test.c` — Test runner (`run_test()`, `run_tests()`, `test_done()`) and serial output.
-- `tests/qemu.h` — `qemu_exit()`, `TEST_PASS`, and `TEST_FAIL`.
+- `tests/qemu.h` — `qemu_exit()`, `TEST_PASS`, and `TEST_FAIL`. Each architecture implements `qemu_exit()` in `tests/<arch>/qemu.c`.
 - `tests/*.c` — Architecture-independent tests (e.g., `tests/test_sanity.c`).
 - `tests/<arch>/*.c` — Architecture-specific tests (e.g., `tests/amd64/test_user_paging.c`).
 
@@ -43,11 +43,10 @@ Tests can run at the exact boot stage they depend on using `TEST_RUN(name)`, fol
 ```c
 #include <tests/test.h>
 
-void init_arch(void) {
-    serial_init();
-    /* ... gdt, idt, pmm, paging setup ... */
+void kmain(void) {
+    /* ... arch, pmm, paging and heap setup ... */
 
-    TEST_RUN(user_paging);
+    TEST_RUN(kmalloc);
     TEST_DONE();
 }
 ```

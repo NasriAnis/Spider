@@ -2,8 +2,10 @@
 #include <drivers/mem/pmm.h>
 #include <int.h>
 #include <io.h>
+#include <kernel/alloc.h>
 #include <kernel/console.h>
 #include <kernel/kstate.h>
+#include <tests/test.h>
 
 KernelState kstate = {0};
 
@@ -48,6 +50,19 @@ static void print_logo(void) {
 
 void kmain(void) {
 	init_arch();
+
+	pmm_init_regions();
+	putsnl("[ok] Init PMM successfully");
+
+	arch_init_paging();
+	putsnl("[ok] Init Paging successfully");
+
+	kheap_init();
+	putsnl("[ok] Init Kernel heap successfully");
+
+	TEST_RUN(kmalloc);
+	TEST_DONE();
+
 	putsnl("");
 	print_logo();
 	putsnl("\nWelcome to the Spider Os !\n");

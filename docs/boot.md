@@ -26,9 +26,11 @@ The kernel gets information from Limine through *requests*. A request is a small
 
 `arch/amd64/boot/boot.s` is the first code of ours that runs. It disables interrupts, sets up a 16 KiB stack and calls `kmain()`. If `kmain()` ever returns, it halts the CPU in a loop.
 
-## 3. `init_arch()`
+## 3. `kmain()`
 
-`kmain()` starts by calling `init_arch()`, in `arch/amd64/init.c`, which does most of the work. The order matters, because each step relies on the ones before it:
+`kmain()`, in `kernel/kernel.c`, starts everything else. The order matters, because each step relies on the ones before it.
+
+It first calls `init_arch()`, in `arch/amd64/init.c`, to set up the processor:
 
 | Step | Why it is there |
 |---|---|
@@ -36,15 +38,20 @@ The kernel gets information from Limine through *requests*. A request is a small
 | Limine answers | Sets up the screen, checks for UEFI, then fills in `kstate` |
 | GDT and TSS | Our own segments, and a separate stack for double faults |
 | Interrupts and keyboard | From here on, an exception prints a message instead of silently rebooting |
+
+The rest is the same on every architecture, except for paging, which goes through `arch_init_paging()`:
+
+| Step | Why it is there |
+|---|---|
 | Physical memory manager | Needs the memory map from Limine |
 | Paging | Needs physical memory to build its tables |
-| Reclaim Limine's memory | Only safe now: until we switched to our own page tables, the CPU was still using Limine's |
+| Reclaim Limine's memory | Done by `arch_init_paging()`. Only safe now: until we switched to our own page tables, the CPU was still using Limine's |
 | Kernel heap | Needs both physical memory and paging |
 
 Every main step prints an `[ok]` line. If the boot stops, the last `[ok]` tells you which step to look at: the problem is in the one that comes after it.
 
-In a test build, the tests run at the end of `init_arch()` and QEMU exits. See [Writing tests](writing_tests.md).
+In a test build, each test runs right after the part it needs, and QEMU exits after the last one. See [Writing tests](writing_tests.md).
 
-## 4. Back in `kmain()`
+## 4. The end
 
-The kernel prints its welcome message and returns to `_start`, which halts the CPU. Interrupts are still enabled, but there is nothing else to run yet: Spider has no processes or user space for now.
+`kmain()` prints the spider and the welcome message, then returns to `_start`, which halts the CPU. Interrupts are still enabled, but there is nothing else to run yet: Spider has no processes or user space for now.

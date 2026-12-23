@@ -1,4 +1,4 @@
-#include "../test.h"
+#include "test.h"
 #include <int.h>
 #include <kernel/alloc.h>
 #include <mem.h>
