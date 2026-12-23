@@ -1,3 +1,6 @@
+#ifndef FONT_H
+#define FONT_H
+
 #include <int.h>
 
 #define PSF1_FONT_MAGIC 0x0436
@@ -30,3 +33,5 @@ typedef struct {
 
 const uint8_t *psf_get_glyph(uint32_t c);
 void psf_init(void);
+
+#endif /* FONT_H */

@@ -2,6 +2,7 @@
 #include <int.h>
 #include <kernel/kernel.h>
 #include <mem.h>
+#include <page.h>
 #include <paging.h>
 
 extern char __limine_start[], __limine_end[];
@@ -29,8 +30,8 @@ static uint64_t alloc_table(void) {
 		PANIC("Ran out of room in paging memory!");
 
 	void *next = preallocated_memory_for_page_tables.next_free;
-	preallocated_memory_for_page_tables.next_free += 4096;
-	memset(next, 0, 4096);
+	preallocated_memory_for_page_tables.next_free += PAGE_SIZE;
+	memset(next, 0, PAGE_SIZE);
 	return virt_to_phys(next);
 }
 
@@ -60,7 +61,7 @@ static void vmm_map_page(uint64_t *pml4, uint64_t virt, uint64_t phys, uint64_t 
  * by page offset 4069
  */
 void vmm_map_range(uint64_t *pml4_virt_addr, uint64_t virt, uint64_t phys, uint64_t len, uint64_t flags) {
-	for (uint64_t off = 0; off < len; off += 4096)
+	for (uint64_t off = 0; off < len; off += PAGE_SIZE)
 		vmm_map_page(pml4_virt_addr, virt + off, phys + off, flags);
 }
 
@@ -83,7 +84,7 @@ static void init_preallocated_memory() {
 	uint64_t pdpt_count = pml4_count * 512;
 	uint64_t pd_count = pdpt_count * 512;
 	uint64_t pt_count = pd_count * 512;
-	uint64_t bytes_needed = (pml4_count + pdpt_count + pd_count + pt_count) * 4096;
+	uint64_t bytes_needed = (pml4_count + pdpt_count + pd_count + pt_count) * PAGE_SIZE;
 
 	uint64_t phys_memory = pmm_alloc(bytes_needed);
 	if (phys_memory == 0)
@@ -144,7 +145,7 @@ uint64_t *as_create(void) {
 }
 
 void as_map_user(uint64_t *pml4, uint64_t virt, uint64_t len, uint64_t flags) {
-	for (uint64_t off = 0; off < len; off += 4096) {
+	for (uint64_t off = 0; off < len; off += PAGE_SIZE) {
 		uint64_t phys = alloc_table(); // zeroed frame, so no data leaks
 		vmm_map_page(pml4, virt + off, phys, flags | PTE_US);
 	}

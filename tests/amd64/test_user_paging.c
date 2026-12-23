@@ -1,14 +1,15 @@
 #include "../test.h"
 #include <arch/amd64/include/paging.h>
 #include <drivers/mem/pmm.h>
+#include <page.h>
 
 TEST(user_paging) {
 	uint64_t *a = as_create();
 	uint64_t *b = as_create();
 	ASSERT(a != NULL && b != NULL);
 
-	as_map_user(a, 0x400000, 4096, PTE_RW | PTE_NX);
-	as_map_user(b, 0x400000, 4096, PTE_RW | PTE_NX);
+	as_map_user(a, 0x400000, PAGE_SIZE, PTE_RW | PTE_NX);
+	as_map_user(b, 0x400000, PAGE_SIZE, PTE_RW | PTE_NX);
 
 	uint64_t pa = as_virt_to_phys(a, 0x400000);
 	uint64_t pb = as_virt_to_phys(b, 0x400000);

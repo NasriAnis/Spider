@@ -1,3 +1,6 @@
+#ifndef CPUID_H
+#define CPUID_H
+
 #include <int.h>
 
 static inline void cpuid(uint32_t leaf, uint32_t subleaf,
@@ -7,3 +10,5 @@ static inline void cpuid(uint32_t leaf, uint32_t subleaf,
 		: "=a"(*eax), "=b"(*ebx), "=c"(*ecx), "=d"(*edx)
 		: "a"(leaf), "c"(subleaf));
 }
+
+#endif /* CPUID_H */

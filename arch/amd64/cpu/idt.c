@@ -23,7 +23,7 @@ void load_idt(void) {
 void init_idt(void) {
 	/* Fill all 256 gates with default exception handler */
 	for (int i = 0; i < IDT_ENTRIES; i++) {
-		set_idt_gate(i, (uintptr_t)default_isr_stub, 0, 0x8E);
+		set_idt_gate(i, (uintptr_t)default_isr_stub, 0, IDT_INTERRUPT_GATE);
 	}
 
 	/* Remap PIC using port_byte_out */

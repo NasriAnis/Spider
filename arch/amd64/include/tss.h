@@ -1,3 +1,6 @@
+#ifndef TSS_H
+#define TSS_H
+
 #include <int.h>
 
 struct TSS {
@@ -20,3 +23,5 @@ struct TSS {
 
 void init_tss(void);
 void set_tss_stack(uint64_t rsp0);
+
+#endif /* TSS_H */

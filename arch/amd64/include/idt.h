@@ -1,6 +1,10 @@
+#ifndef IDT_H
+#define IDT_H
+
 #include <int.h>
 
 #define IDT_ENTRIES 256
+#define IDT_INTERRUPT_GATE 0x8E // Present, Ring 0, 64-bit interrupt gate
 
 struct InterruptDescriptorEntry {
 	uint16_t offset_1;		 // Offset bits 0..15
@@ -19,3 +23,5 @@ struct IDTR {
 
 void set_idt_gate(int n, uintptr_t handler, uint8_t ist, uint8_t type_attr);
 void init_idt(void);
+
+#endif /* IDT_H */

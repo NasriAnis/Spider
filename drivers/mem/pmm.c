@@ -1,6 +1,7 @@
 #include "pmm.h"
 #include <int.h>
 #include <kernel/kernel.h>
+#include <page.h>
 
 // helper struct for physical address
 // localisation in the bitmap
@@ -12,7 +13,7 @@ struct bitmap_loc {
 static struct pmm_bitmap *pmm_bitmap;
 
 static struct bitmap_loc get_bitmap_addr(uintptr_t phys_addr) {
-	uint64_t frame_index = phys_addr / PMM_PAGE_SIZE;
+	uint64_t frame_index = phys_addr / PAGE_SIZE;
 	struct bitmap_loc loc = {
 		.row = frame_index / BITS_PER_BITMAP_ROW,
 		.col = frame_index % BITS_PER_BITMAP_ROW,
@@ -21,7 +22,7 @@ static struct bitmap_loc get_bitmap_addr(uintptr_t phys_addr) {
 }
 
 static uintptr_t get_physical_addr(uint64_t row, uint64_t col) {
-	return ((row * BITS_PER_BITMAP_ROW) + col) * PMM_PAGE_SIZE;
+	return ((row * BITS_PER_BITMAP_ROW) + col) * PAGE_SIZE;
 }
 
 static uint32_t get_pmm_bit(uint64_t row, uint64_t col) {
@@ -29,7 +30,7 @@ static uint32_t get_pmm_bit(uint64_t row, uint64_t col) {
 }
 
 static void fill_bitmap(uint64_t len, uintptr_t phys_addr, uint8_t value) {
-	for (uint64_t current = phys_addr; current < phys_addr + len; current += PMM_PAGE_SIZE) {
+	for (uint64_t current = phys_addr; current < phys_addr + len; current += PAGE_SIZE) {
 		struct bitmap_loc loc = get_bitmap_addr(current);
 
 		if (value == 0) {
@@ -41,7 +42,7 @@ static void fill_bitmap(uint64_t len, uintptr_t phys_addr, uint8_t value) {
 }
 
 static void init_bitmap(uintptr_t end_addr) {
-	uint64_t total_frames = (end_addr + PMM_PAGE_SIZE - 1) / PMM_PAGE_SIZE;
+	uint64_t total_frames = (end_addr + PAGE_SIZE - 1) / PAGE_SIZE;
 	uint64_t bitmap_bytes = (total_frames + 7) / 8;
 	uint64_t required_bytes = sizeof(struct pmm_bitmap) + bitmap_bytes;
 
@@ -89,7 +90,7 @@ void pmm_init_regions(void) {
 	}
 
 	// 2. Protect page 0 (NULL pointer trap)
-	fill_bitmap(PMM_PAGE_SIZE, 0, 1);
+	fill_bitmap(PAGE_SIZE, 0, 1);
 
 	// 3. Protect kernel physical memory range
 	uintptr_t kstart_phys = kstate.kernel_physical_base;
@@ -103,7 +104,7 @@ void pmm_init_regions(void) {
 }
 
 uintptr_t pmm_alloc(uint32_t size) {
-	uint32_t pages = (size + PMM_PAGE_SIZE - 1) / PMM_PAGE_SIZE;
+	uint32_t pages = (size + PAGE_SIZE - 1) / PAGE_SIZE;
 	if (pages == 0)
 		return 0;
 
@@ -119,7 +120,7 @@ uintptr_t pmm_alloc(uint32_t size) {
 				start = i;
 			if (++run == pages) {
 				uintptr_t phys_addr = get_physical_addr(start / BITS_PER_BITMAP_ROW, start % BITS_PER_BITMAP_ROW);
-				fill_bitmap((uint64_t)pages * PMM_PAGE_SIZE, phys_addr, 1);
+				fill_bitmap((uint64_t)pages * PAGE_SIZE, phys_addr, 1);
 				return phys_addr;
 			}
 		} else {

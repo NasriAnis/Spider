@@ -1,3 +1,6 @@
+#ifndef DISPLAY_H
+#define DISPLAY_H
+
 struct display_driver {
 	int (*cols)(void);
 	int (*rows)(void);
@@ -12,3 +15,5 @@ void register_display_driver(struct display_driver *driver);
 
 enum { COLOR_WHITE,
 	COLOR_RED };
+
+#endif /* DISPLAY_H */

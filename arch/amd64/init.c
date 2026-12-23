@@ -57,8 +57,8 @@ void init_arch(void) {
 	ps2_keyboard_init();
 
 	/* Drain any stale PS/2 bytes before enabling interrupts */
-	while (port_byte_in(0x64) & 1) {
-		port_byte_in(0x60);
+	while (port_byte_in(PS2_STATUS_PORT) & 1) {
+		port_byte_in(PS2_DATA_PORT);
 	}
 
 	serial_init();

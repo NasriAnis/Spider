@@ -1,3 +1,6 @@
+#ifndef GDT_H
+#define GDT_H
+
 #include <int.h>
 
 #define GDT_ENTRIES 7
@@ -20,3 +23,5 @@ struct SystemDescriptor64 {
 
 void set_gdt_tss(int index, uintptr_t tss_addr, uint32_t tss_size);
 void init_gdt(void);
+
+#endif /* GDT_H */

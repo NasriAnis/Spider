@@ -1,3 +1,6 @@
+#ifndef FB_H
+#define FB_H
+
 #include <int.h>
 
 #define FONT_WIDTH 8
@@ -8,3 +11,5 @@
 #define WHITE 0x00FFFFFF
 
 void init_fb_driver(uintptr_t addr, uint32_t width, uint32_t height, uint32_t pitch);
+
+#endif /* FB_H */

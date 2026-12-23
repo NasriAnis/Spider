@@ -1,3 +1,6 @@
+#ifndef PAGING_H
+#define PAGING_H
+
 #include <int.h>
 
 // PML4 flags
@@ -37,3 +40,5 @@ static inline uint64_t read_cr3(void) {
 	asm volatile("mov %%cr3, %0" : "=r"(cr3));
 	return cr3;
 }
+
+#endif /* PAGING_H */

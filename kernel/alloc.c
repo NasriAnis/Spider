@@ -3,6 +3,7 @@
 #include <drivers/mem/pmm.h>
 #include <int.h>
 #include <kernel/kernel.h>
+#include <page.h>
 
 typedef struct block {
 	uint32_t magic; // catches corruption and double frees
@@ -17,25 +18,25 @@ static uintptr_t heap_end = HEAP_START; // first unmapped address
 
 // TODO: Add checks for heap grow errors
 static int heap_grow(size_t bytes) {
-	size_t pages = ALIGN_UP(bytes, HEAP_PAGE_SIZE) / HEAP_PAGE_SIZE;
-	if (heap_end + pages * HEAP_PAGE_SIZE > HEAP_MAX)
+	size_t pages = ALIGN_UP(bytes, PAGE_SIZE) / PAGE_SIZE;
+	if (heap_end + pages * PAGE_SIZE > HEAP_MAX)
 		return -1;
 
 	for (size_t i = 0; i < pages; i++) {
-		uintptr_t phys = pmm_alloc(HEAP_PAGE_SIZE);
+		uintptr_t phys = pmm_alloc(PAGE_SIZE);
 		if (!phys)
 			return -1;
 		vmm_map_range(
 			kstate.kernel_pml4,
 			heap_end, phys,
-			HEAP_PAGE_SIZE, PTE_P | PTE_RW | PTE_NX);
-		heap_end += HEAP_PAGE_SIZE;
+			PAGE_SIZE, PTE_P | PTE_RW | PTE_NX);
+		heap_end += PAGE_SIZE;
 	}
 	return 0;
 }
 
 void kheap_init(void) {
-	if (heap_grow(16 * HEAP_PAGE_SIZE)) { // start with 64 KiB
+	if (heap_grow(16 * PAGE_SIZE)) { // start with 64 KiB
 		PANIC("Kernel error: cant initialize the heap");
 	}
 	heap_head = (block_t *)HEAP_START;
