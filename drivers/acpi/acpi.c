@@ -51,3 +51,32 @@ void acpi_parse_tables(struct acpi_tables *tables, const struct acpi_xsdp *xsdp)
 			tables->dmar = (const struct acpi_dmar *)header;
 	}
 }
+
+/*
+ * Construct an iterator over ACPI MADT entries.
+ */
+struct acpi_madt_entry_iterator acpi_make_madt_entry_iterator(const struct acpi_madt *madt) {
+	return (struct acpi_madt_entry_iterator){
+		.base = (const struct acpi_madt_entry_header *)madt->entries,
+		.max_bytes = madt->header.length - sizeof(*madt),
+		.entry = 0,
+	};
+}
+
+/*
+ * Get the next MADT entry in the provided iterator. Returns `false` if there are no more entries.
+ *
+ * After calling, the current entry is stored in `iterator->entry`.
+ */
+bool acpi_madt_entry_iterator_next(struct acpi_madt_entry_iterator *iterator) {
+	// First iteration.
+	if (iterator->entry == 0) {
+		iterator->entry = iterator->base;
+		return iterator->max_bytes != 0;
+	}
+
+	uint8_t *base_byte_pointer = (uint8_t *)iterator->base;
+	uint8_t *next_entry_byte_pointer = (uint8_t *)iterator->entry + iterator->entry->length;
+	iterator->entry = (const struct acpi_madt_entry_header *)next_entry_byte_pointer;
+	return (size_t)next_entry_byte_pointer - (size_t)base_byte_pointer < iterator->max_bytes;
+}

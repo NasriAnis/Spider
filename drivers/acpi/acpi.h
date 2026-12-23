@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /*
@@ -604,3 +606,23 @@ struct acpi_tables {
 };
 
 void acpi_parse_tables(struct acpi_tables *tables, const struct acpi_xsdp *xsdp);
+
+/*
+ * Iterator over MADT entries.
+ *
+ * The finicky maths for iterating MADT entries is abstracted away by this iterator. Use it as follows:
+ *
+ * struct acpi_madt_entry_iterator iterator = acpi_make_madt_entry_iterator(madt);
+ * while (acpi_madt_entry_iterator_next(&iterator)) {
+ *   // A pointer to the current entry is available in iterator.entry.
+ * }
+ */
+
+struct acpi_madt_entry_iterator {
+	const struct acpi_madt_entry_header *base;
+	const size_t max_bytes;
+	const struct acpi_madt_entry_header *entry;
+};
+
+struct acpi_madt_entry_iterator acpi_make_madt_entry_iterator(const struct acpi_madt *madt);
+bool acpi_madt_entry_iterator_next(struct acpi_madt_entry_iterator *iterator);
