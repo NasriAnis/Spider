@@ -10,17 +10,28 @@ extern char __rodata_start[], __rodata_end[];
 extern char __data_start[], __data_end[]; // includes .bss
 
 /*
- * Allocate a 4096 space, zero it out and return its physical address.
- * registers a lot when the pmm alocator returns null for out of memory.
+ * Memory and associated data that `alloc_table()` will use as a bump allocator.
+ *
+ * This structure is initialized in `init_preallocated_memory()`.
+ */
+static struct {
+	void *base;
+	uint64_t size;
+	void *next_free;
+} preallocated_memory_for_page_tables;
+
+/*
+ * Allocate a 4096 space from the paging memory, zero it out and return
+ * its physical address. Panics when there is no space left.
  */
 static uint64_t alloc_table(void) {
-	uint64_t phys = (uint64_t)pmm_alloc(4096);
-	if (!phys) {
-		for (;;)
-			asm volatile("hlt");
-	}
-	memset(phys_to_virt(phys), 0, 4096);
-	return phys;
+	if ((uint64_t)(preallocated_memory_for_page_tables.next_free - preallocated_memory_for_page_tables.base) >= preallocated_memory_for_page_tables.size)
+		PANIC("Ran out of room in paging memory!");
+
+	void *next = preallocated_memory_for_page_tables.next_free;
+	preallocated_memory_for_page_tables.next_free += 4096;
+	memset(next, 0, 4096);
+	return virt_to_phys(next);
 }
 
 /*
@@ -64,12 +75,35 @@ static uint64_t *construct_pml4(uint64_t flags) {
 }
 
 /*
+ * Allocate enough memory for all required page tables and initialize the `preallocated_memory_for_page_tables` structure.
+ * Panics if there is not enough physical memory available.
+ */
+static void init_preallocated_memory() {
+	uint64_t pml4_count = 1;
+	uint64_t pdpt_count = pml4_count * 512;
+	uint64_t pd_count = pdpt_count * 512;
+	uint64_t pt_count = pd_count * 512;
+	uint64_t bytes_needed = (pml4_count + pdpt_count + pd_count + pt_count) * 4096;
+
+	uint64_t phys_memory = pmm_alloc(bytes_needed);
+	if (phys_memory == 0)
+		PANIC("Not enough memory for page tables!");
+
+	preallocated_memory_for_page_tables.base = phys_to_virt(phys_memory);
+	preallocated_memory_for_page_tables.size = bytes_needed;
+	preallocated_memory_for_page_tables.next_free = preallocated_memory_for_page_tables.base;
+}
+
+/*
  * setup kernel page tables
  */
 void setup_kernel_paging(void) {
+	// 1. Initialize preallocated paging memory.
+	init_preallocated_memory();
+
+	// 2. HHDM over the memory map
 	uint64_t *pml4_virt_addr = construct_pml4(PML4_P | PML4_RW);
 
-	// 1. HHDM over the memory map
 	for (size_t i = 0; i < memmap->regions_number; i++) {
 		if (memmap->region[i].type == MEMMAP_BAD_MEMORY)
 			continue;
