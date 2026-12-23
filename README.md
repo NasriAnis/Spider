@@ -38,6 +38,8 @@ make ARCH=<TARGET_ARCH_FOLDER> debug  # run the iso in debug mode
 make ARCH=<TARGET_ARCH_FOLDER> clean  # clean build file in the project
 ```
 
+Add `V=1` to any of them to see the full commands.
+
 For more info on how to contribute head to [CONTRIBUTING.md](CONTRIBUTING.md).
 
 # Docs
