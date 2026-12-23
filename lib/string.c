@@ -1,3 +1,5 @@
+#include <string.h>
+
 int strlen(char s[]) {
 	int i = 0;
 	while (s[i] != '\0')
@@ -40,6 +42,18 @@ int strcmp(const char *s1, const char *s2) {
 			return 0;
 	}
 	return s1[i] - s2[i];
+}
+
+int strncmp(const char *s1, const char *s2, size_t length) {
+	size_t i;
+	for (i = 0; i < length; i++) {
+		if (s1[i] != s2[i])
+			return s2[i] - s1[i];
+
+		if (s1[i] == '\0')
+			break;
+	}
+	return 0;
 }
 
 int streq(const char *a, const char *b) {

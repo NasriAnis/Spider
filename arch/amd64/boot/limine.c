@@ -1,4 +1,5 @@
 #include "limine.h"
+#include <acpi.h>
 #include <drivers/mem/pmm.h>
 #include <drivers/video/fb.h>
 #include <int.h>
@@ -23,6 +24,10 @@ __attribute__((used, section(".limine_requests"))) static volatile struct limine
 
 __attribute__((used, section(".limine_requests"))) static volatile struct limine_executable_address_request kaddr_req = {
 	.id = LIMINE_EXECUTABLE_ADDRESS_REQUEST_ID,
+	.revision = 0};
+
+__attribute__((used, section(".limine_requests"))) static volatile struct limine_rsdp_request xsdp_req = {
+	.id = LIMINE_RSDP_REQUEST_ID,
 	.revision = 0};
 
 __attribute__((used, section(".limine_requests_start"))) static volatile uint64_t limine_requests_start[4] = LIMINE_REQUESTS_START_MARKER;
@@ -87,6 +92,10 @@ void reclaim_limine_memory(void) {
 	}
 }
 
+void xsdp_init(void) {
+	acpi_parse_tables(&kstate.acpi_tables, xsdp_req.response->address);
+}
+
 void limine_parse_responses(void) {
 	if (LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision) == 0) {
 		return;
@@ -96,4 +105,5 @@ void limine_parse_responses(void) {
 	fb_init();
 	mmap_init();
 	hhdm_init();
+	xsdp_init();
 }
