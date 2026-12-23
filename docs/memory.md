@@ -41,7 +41,7 @@ uintptr_t phys = pmm_alloc(PAGE_SIZE);  // returns 0 if there is no memory left
 pmm_free(phys, PAGE_SIZE);
 ```
 
-`pmm_alloc()` returns a **physical** address, and the pages are not cleared. The size is rounded up to whole pages, and they are always next to each other in RAM. How the bitmap is built is explained in [its own page](choices/pmm.md).
+`pmm_alloc()` returns a **physical** address, and the pages are not cleared. The size is rounded up to whole pages, and they are always next to each other in RAM. How the bitmap is built is explained in [its own page](pmm.md).
 
 ## Paging
 

@@ -55,7 +55,7 @@ QEMU_BASE_FLAGS = -no-reboot -D qemu.log \
 LIMINE = $(ROOT)/deps/limine
 LIMINE_BIN = $(LIMINE)/limine
 
-.PHONY: all run test gdb debug iso clean
+.PHONY: all run run-serial test gdb debug iso clean
 
 all: $(TARGET)
 
@@ -63,6 +63,12 @@ run: iso
 	@echo "  QEMU    $(call rel,$(ISO))"
 	$(Q)$(QEMU) $(QEMU_BASE_FLAGS) -s
 	$(Q)$(MAKE) clean
+
+# Run in the terminal, without a window. There is no graphics card (-vga none),
+# so the kernel prints to serial
+run-serial: iso
+	@echo "  QEMU    $(call rel,$(ISO)) (press Ctrl+C to quit)"
+	$(Q)$(QEMU) $(QEMU_BASE_FLAGS) -vga none -display none -serial stdio -monitor none
 
 QEMU_TEST_FLAGS = -display none -serial stdio -monitor none \
                   -device isa-debug-exit,iobase=0xf4,iosize=0x04

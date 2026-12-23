@@ -34,6 +34,7 @@ at the root directory of the project:
 make ARCH=<TARGET_ARCH_FOLDER>        # build to project
 make ARCH=<TARGET_ARCH_FOLDER> iso    # build the iso
 make ARCH=<TARGET_ARCH_FOLDER> run    # run the iso inside qemu
+make ARCH=<TARGET_ARCH_FOLDER> run-serial  # run it in the terminal, without a window
 make ARCH=<TARGET_ARCH_FOLDER> debug  # run the iso in debug mode
 make ARCH=<TARGET_ARCH_FOLDER> clean  # clean build file in the project
 ```

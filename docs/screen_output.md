@@ -55,4 +55,4 @@ static void putcc(char c, int color) {
 
 If the boot loader doesn't give us a usable frame buffer, no driver is registered and `kstate.display` stays `NULL`. In that case `putcc()` sends the characters to the serial port instead, so `printf()` and `PANIC()` still work.
 
-To see them in QEMU, add `-serial stdio` to its options.
+To try it, use `make run-serial`: it starts QEMU without a graphics card and shows the serial output in the terminal.

@@ -14,5 +14,5 @@ When you are working on the kernel:
 
 Some parts have their own page about how they are designed:
 
-- [Physical memory manager](choices/pmm.md)
-- [Screen output](choices/screen_output.md)
+- [Physical memory manager](pmm.md)
+- [Screen output](screen_output.md)
