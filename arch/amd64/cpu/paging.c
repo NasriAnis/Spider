@@ -11,8 +11,6 @@ extern char __text_start[], __text_end[];
 extern char __rodata_start[], __rodata_end[];
 extern char __data_start[], __data_end[]; // includes .bss
 
-static uint64_t *kernel_pml4; // HHDM address
-
 /*
  * Memory and associated data that `alloc_table()` will use as a bump allocator.
  *
@@ -79,7 +77,7 @@ static uint64_t *vmm_get_pt(uint64_t *pml4, uint64_t virt, uint64_t flags) {
 /*
  * Map a virtual address page to a physical address
  */
-static void vmm_map_page(uint64_t *pml4, uint64_t virt, uint64_t phys, uint64_t flags) {
+void vmm_map_page(uint64_t *pml4, uint64_t virt, uint64_t phys, uint64_t flags) {
 	uint64_t *pt = vmm_get_pt(pml4, virt, flags);
 	pt[(virt >> 12) & 0x1FF] = (phys & PTE_ADDR) | flags | PTE_P;
 }
@@ -108,7 +106,7 @@ void arch_map_kernel(uintptr_t virt, uintptr_t phys, size_t len, uint32_t flags)
 	if (!(flags & VM_EXEC))
 		pte_flags |= PTE_NX;
 
-	vmm_map_range(kernel_pml4, virt, phys, len, pte_flags);
+	vmm_map_range(kstate.kernel_pml4, virt, phys, len, pte_flags);
 }
 
 static uint64_t *construct_pml4(uint64_t flags) {
@@ -179,7 +177,7 @@ void setup_kernel_paging(void) {
 		__data_end - __data_start, PTE_RW | PTE_NX); // RW
 
 	// 3. Switch
-	kernel_pml4 = pml4_virt_addr;
+	kstate.kernel_pml4 = pml4_virt_addr;
 	load_cr3((void *)virt_to_phys(pml4_virt_addr));
 }
 
@@ -191,7 +189,7 @@ void setup_kernel_paging(void) {
 uint64_t *as_create(void) {
 	uint64_t *pml4 = phys_to_virt(alloc_table()); // zeroed: lower half empty
 	for (int i = 256; i < 512; i++)
-		pml4[i] = kernel_pml4[i]; // share kernel PDPTs
+		pml4[i] = kstate.kernel_pml4[i]; // share kernel PDPTs
 	return pml4;
 }
 

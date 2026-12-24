@@ -21,6 +21,7 @@ struct display_driver;
  * when paging is working
  */
 typedef struct {
+	uint64_t *kernel_pml4;
 	uintptr_t hhdm_offset;
 	uintptr_t kernel_physical_base;
 	uintptr_t kernel_physical_end;

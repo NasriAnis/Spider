@@ -57,6 +57,11 @@ void kmain(void) {
 	arch_init_paging();
 	putsnl("[ok] Init Paging successfully");
 
+	// Initializing interrupts on some architectures may require mapping memory pages, so this
+	// must be done after arch_init_paging.
+	arch_init_interrupts();
+	putsnl("[ok] Init Interrupts successfully");
+
 	kheap_init();
 	putsnl("[ok] Init Kernel heap successfully");
 

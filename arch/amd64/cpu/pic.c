@@ -14,6 +14,27 @@ void pic_init(void) {
 	pic_set_masks(0xFF, 0xFF);
 }
 
+void pic_disable(void) {
+	/* ICW1: Start initialization sequence */
+	port_byte_out(PIC1_COMMAND, 0x12);
+	io_wait();
+	port_byte_out(PIC2_COMMAND, 0x12);
+	io_wait();
+
+	/* ICW2: Remap both PICs away from handled interrupt vectors */
+	// Using 0xF7 to allow for the full 8 IRQs just in case, while leaving 0xFF free for the ACPI spurious interrupt.
+	port_byte_out(PIC1_DATA, 0xF7);
+	io_wait();
+	port_byte_out(PIC2_DATA, 0xF7);
+	io_wait();
+
+	/* ICW3 not needed, since ICW1 specifies single mode. */
+	/* ICW4 not needed, since ICW1 does not say it's needed. */
+
+	// Mask all interrupts.
+	pic_set_masks(0xFF, 0xFF);
+}
+
 void pic_setup_icw(void) {
 	/* ICW1: Start initialization sequence */
 	port_byte_out(PIC1_COMMAND, 0x11);

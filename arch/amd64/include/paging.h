@@ -24,6 +24,8 @@
 
 void setup_kernel_paging(void);
 
+void vmm_map_page(uint64_t *pml4, uint64_t virt, uint64_t phys, uint64_t flags);
+
 // Address space setup helper functions
 uint64_t *as_create(void);
 void as_map_user(uint64_t *pml4, uint64_t virt, uint64_t len, uint64_t flags);
