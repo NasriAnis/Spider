@@ -51,8 +51,8 @@ void arch_init_paging(void) {
 void arch_init_interrupts(void) {
 	init_idt();
 	// TODO #4: Fall back to PIC when APIC is not available.
-	pic_init();
-	apic_init(); // @TODO: This does nothing, but is useful for debugging. Don't apic_init and pic_init; choose one of them.
+	// pic_init();
+	apic_init();
 	cpu_interrupts_setup();
 
 	// init interupts for the keyboard
