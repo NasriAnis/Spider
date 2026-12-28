@@ -16,9 +16,9 @@ void pic_init(void) {
 
 void pic_disable(void) {
 	/* ICW1: Start initialization sequence */
-	port_byte_out(PIC1_COMMAND, 0x12);
+	port_byte_out(PIC1_COMMAND, 0x10);
 	io_wait();
-	port_byte_out(PIC2_COMMAND, 0x12);
+	port_byte_out(PIC2_COMMAND, 0x10);
 	io_wait();
 
 	/* ICW2: Remap both PICs away from handled interrupt vectors */
@@ -28,8 +28,13 @@ void pic_disable(void) {
 	port_byte_out(PIC2_DATA, 0xF7);
 	io_wait();
 
-	/* ICW3 not needed, since ICW1 specifies single mode. */
-	/* ICW4 not needed, since ICW1 does not say it's needed. */
+	/* ICW3: Setup cascading (IRQ2 connects to Slave PIC) */
+	port_byte_out(PIC1_DATA, 0x04);
+	io_wait();
+	port_byte_out(PIC2_DATA, 0x02);
+	io_wait();
+
+	/* ICW4 not needed. */
 
 	// Mask all interrupts.
 	pic_set_masks(0xFF, 0xFF);

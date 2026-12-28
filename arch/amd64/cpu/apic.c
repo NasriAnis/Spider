@@ -2,11 +2,20 @@
 #include <asm_instructions.h>
 #include <drivers/acpi/acpi.h>
 #include <drivers/mem/pmm.h>
+#include <idt.h>
 #include <io.h>
 #include <kernel/kernel.h>
 #include <kernel/kstate.h>
 #include <paging.h>
 #include <pic.h>
+
+extern void spurious_handler_stub(void);
+
+void spurious_handler(void) {
+	// @Incomplete: We handle spurious interrupts by just ignoring them. There is probably a
+	// smarter way to do this.
+	printf("Encountered spurious interrupt!\n");
+}
 
 #define ENABLED (1 << 0)
 #define CAN_ENABLE (1 << 1)
@@ -24,8 +33,12 @@ struct lapic_init_info {
 #define MAX_OVERRIDES 32
 struct io_apic_init_info {
 	uint64_t mmio_phys_base;
-	size_t overrides_count;
+
 	const struct acpi_madt_entry_io_apic_iso *overrides[MAX_OVERRIDES];
+	size_t overrides_count;
+
+	uint8_t gsi_base;
+	uint8_t id;
 };
 
 void apic_init(void) {
@@ -48,7 +61,7 @@ void apic_init(void) {
 
 	lapic_init_info.mmio_phys_base = (uint64_t)madt->local_apic_address;
 
-	// @Temporary: See :UniqueIOAPIC
+	// See :UniqueIOAPIC
 	bool found_io_apic = false;
 
 	struct acpi_madt_entry_iterator iterator = acpi_make_madt_entry_iterator(madt);
@@ -62,7 +75,7 @@ void apic_init(void) {
 			// `local_apic->acpi_processor_id` matches the ID of the processor running this code. However,
 			// we only have one processor right now so we know this local APIC is the right one.
 			//
-			// @TODO: Revisit this when we use MP.
+			// TODO: Revisit this when we use MP.
 			if (local_apic->flags & ACPI_MADT_LOCAL_APIC_ENABLED)
 				lapic_init_info.flags |= ENABLED;
 			if (local_apic->flags & ACPI_MADT_LOCAL_APIC_ONLINE_CAPABLE)
@@ -77,8 +90,7 @@ void apic_init(void) {
 				PANIC("We do not support multiple I/O APICs!");
 			found_io_apic = true;
 
-			// @TODO: We are assuming that the unique I/O APIC handles the Intel reserved ISA IRQs.
-
+			io_apic_init_info.gsi_base = io_apic->gsi_base;
 			io_apic_init_info.mmio_phys_base = io_apic->io_apic_address;
 		} break;
 
@@ -89,7 +101,7 @@ void apic_init(void) {
 		} break;
 
 		case ACPI_MADT_ENTRY_IO_APIC_NMI_SOURCE:
-			// @TODO: Somehow account for I/O APIC NMI <-> GSI relationships here.
+			// TODO: This entry does not appear in the QEMU ACPI tables, so ignore for now.
 			break;
 
 		case ACPI_MADT_ENTRY_LOCAL_APIC_NMI: {
@@ -111,7 +123,7 @@ void apic_init(void) {
 		} break;
 
 		case ACPI_MADT_ENTRY_LOCAL_X2APIC:
-			// @TODO: Use this when enabling the x2APIC.
+			// TODO: This will be relevant when using x2APIC, which we don't do right now.
 			break;
 		}
 	}
@@ -121,22 +133,25 @@ void apic_init(void) {
 	//
 	void *lapic_mmio_virt_base = phys_to_virt(lapic_init_info.mmio_phys_base);
 	vmm_map_page(kstate.kernel_pml4, (uint64_t)lapic_mmio_virt_base, lapic_init_info.mmio_phys_base, PTE_RW | PTE_NX);
+
 	void *io_apic_mmio_virt_base = phys_to_virt(io_apic_init_info.mmio_phys_base);
 	vmm_map_page(kstate.kernel_pml4, (uint64_t)io_apic_mmio_virt_base, io_apic_init_info.mmio_phys_base, PTE_RW | PTE_NX);
 
-	// @TODO: Enable x2APIC if possible. Some CPUs will automatically enable x2APIC and not allow
-	// us to disable it again.
+	// Store the APIC MMIO base addresses in global kernel state so that interrupts can access them without
+	// needing an extra argument.
+	kstate.local_apic_mmio_base = lapic_mmio_virt_base;
+	kstate.io_apic_mmio_base = io_apic_mmio_virt_base;
+
+	// TODO: Some CPUs will automatically enable x2APIC and not allow us to disable it again, so
+	// eventually we should enable x2APIC and use that if possible.
 
 	//
 	// 4. Enable the local APIC.
 	//
 	if (!(lapic_init_info.flags & ENABLED) && (lapic_init_info.flags & CAN_ENABLE)) {
-		// According to the Intel manual, enabling can be done either by setting bit 11 of the
+		// According to the Intel SDM, enabling can be done either by setting bit 11 of the
 		// IA32_APIC_BASE MSR, or by setting the enable/disable flag in the local APIC's spurious
 		// interrupt register. Do both just to be safe.
-
-		// @Audit: Make sure these methods of enabling don't interact with each other in weird ways
-		// on real hardware.
 
 		// Method 1: Set IA32_APIC_BASE MSR bit 11.
 		uint64_t apic_base_msr_value = rdmsr(IA32_APIC_BASE_MSR);
@@ -166,14 +181,26 @@ void apic_init(void) {
 		uint32_t lint1_lvt = lapic_read_register32(lapic_mmio_virt_base, LAPIC_LVT_LINT1);
 		lapic_write_register32(lapic_mmio_virt_base, LAPIC_LVT_LINT1, lint1_lvt | LAPIC_LVT_MASK);
 	}
+	// @TODO: LAPIC timer.
 
 	//
-	// 6. Initialize the I/O APIC ISA IRQ redirection entries.
+	// 6. Set the spurious interrupt vector.
 	//
+	set_idt_gate(0xFF, (uintptr_t)spurious_handler_stub, 0, IDT_INTERRUPT_GATE);
 
-	// @TODO: Account for the I/O APIC's GSI range. Right now we're assuming it's at least 0 - 31.
-	for (uint8_t gsi = 0; gsi < 32; gsi++) {
-		uint64_t redirection_entry = (uint64_t)lapic_init_info.id << 56;
+	//
+	// 7. Set the I/O APIC ID.
+	//
+	io_apic_write_register(io_apic_mmio_virt_base, IO_APIC_ID, io_apic_init_info.id << 24);
+
+	//
+	// 8. Initialize the I/O APIC ISA IRQ redirection entries.
+	//
+	uint32_t version = io_apic_read_register(io_apic_mmio_virt_base, IO_APIC_VERSION);
+	uint8_t redirection_count = ((version >> 16) & 0xFF) + 1;
+
+	for (uint8_t gsi = io_apic_init_info.gsi_base; gsi < redirection_count; gsi++) {
+		uint64_t redirection_entry = (uint64_t)lapic_init_info.id << 56 | IO_APIC_REDIRECT_MASK;
 
 		// Account for any overrides.
 		bool override_found = false;
@@ -184,18 +211,29 @@ void apic_init(void) {
 					redirection_entry |= IO_APIC_REDIRECT_POLARITY_ACTIVE_LOW;
 				if (ACPI_MADT_TRIGGER_MODE(iso->flags) == ACPI_MADT_TRIGGER_MODE_LEVEL)
 					redirection_entry |= IO_APIC_REDIRECT_TRIGGER_MODE_LEVEL;
-				redirection_entry |= iso->irq_source;
+				redirection_entry |= iso->irq_source + 0x20; // Remap outside the Intel reserved vector range.
 
 				override_found = true;
 				break;
 			}
 		}
 		if (!override_found) {
-			redirection_entry |= gsi;
+			redirection_entry |= gsi + 0x20; // Remap outside the Intel reserved vector range.
 		}
 
 		io_apic_write_redirection_entry(io_apic_mmio_virt_base, gsi, redirection_entry);
 	}
+}
+
+void apic_send_eoi(void) {
+	// According to the Intel SDM, it doesn't matter what we write here. We just need to write something.
+	lapic_write_register32(kstate.local_apic_mmio_base, LAPIC_EOI, 0);
+}
+
+void apic_unmask_irq(uint8_t irq) {
+	uint32_t redirection_entry = io_apic_read_redirection_entry(kstate.io_apic_mmio_base, irq);
+	redirection_entry &= ~IO_APIC_REDIRECT_MASK;
+	io_apic_write_redirection_entry(kstate.io_apic_mmio_base, irq, redirection_entry);
 }
 
 uint32_t lapic_read_register32(void *mmio_base, uint32_t reg_offset) {

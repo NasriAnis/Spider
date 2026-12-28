@@ -65,6 +65,24 @@ struct __attribute__((packed)) acpi_bgrt {
 //----------------------------------------------------------------------
 
 /*
+ * Generic Address Structure address types.
+ */
+enum gas_address_space {
+	GAS_ADDRESS_SPACE_SYSTEM_MEMORY = 0,
+	GAS_ADDRESS_SPACE_SYSTEM_IO = 1,
+	GAS_ADDRESS_SPACE_PCI_CONFIG = 2,
+	GAS_ADDRESS_SPACE_EMBEDDED_CONTROLLER = 3,
+	GAS_ADDRESS_SPACE_SM_BUS = 4,
+	GAS_ADDRESS_SPACE_SYSTEM_CMOS = 5,
+	GAS_ADDRESS_SPACE_PCI_BAR_TARGET = 6,
+	GAS_ADDRESS_SPACE_IPMI = 7,
+	GAS_ADDRESS_SPACE_GPIO = 8,
+	GAS_ADDRESS_SPACE_GENERIC_SERIAL_BUS = 9,
+	GAS_ADDRESS_SPACE_PCC = 0x0A,
+	GAS_ADDRESS_SPACE_FUNCTIONAL_FIXED_HARDWARE = 0x7F,
+};
+
+/*
  * A structure used for certain entries in the ACPI FADT.
  */
 struct __attribute__((packed)) acpi_generic_address {

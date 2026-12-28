@@ -1,7 +1,7 @@
 .intel_syntax noprefix
 .global keyboard_handler_stub
 .extern keyboard_handler
-.extern pic_send_eoi
+.extern apic_send_eoi
 
 .text
 
@@ -30,8 +30,7 @@ keyboard_handler_stub:
 	call keyboard_handler
 
 	# Send EOI for IRQ1 (1st argument in RDI = 1)
-	mov rdi, 1
-	call pic_send_eoi
+	call apic_send_eoi
 
 	# Restore registers
 	pop r15

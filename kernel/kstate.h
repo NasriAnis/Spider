@@ -31,6 +31,10 @@ typedef struct {
 	struct acpi_tables acpi_tables;
 	struct mem_map memmap;
 	struct display_driver *display;
+
+	// TODO: Handle this differently when we have more cores.
+	void *local_apic_mmio_base;
+	void *io_apic_mmio_base;
 } KernelState;
 
 extern KernelState kstate;

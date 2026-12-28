@@ -68,12 +68,15 @@
 
 #define IO_APIC_REDIRECT_POLARITY_ACTIVE_LOW (1 << 13)
 #define IO_APIC_REDIRECT_TRIGGER_MODE_LEVEL (1 << 15)
+#define IO_APIC_REDIRECT_MASK (1 << 16)
 
 //----------------------------------------------------------------------
 // External API
 //----------------------------------------------------------------------
 
 void apic_init(void);
+void apic_send_eoi(void);
+void apic_unmask_irq(uint8_t irq);
 
 uint32_t lapic_read_register32(void *mmio_base, uint32_t reg_offset);
 void lapic_write_register32(void *mmio_base, uint32_t reg_offset, uint32_t value);
