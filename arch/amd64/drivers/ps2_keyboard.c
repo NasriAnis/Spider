@@ -11,8 +11,8 @@ void ps2_keyboard_init(void) {
 	/* Register IRQ1 (Keyboard) at vector 0x21 */
 	set_idt_gate(0x21, (uintptr_t)keyboard_handler_stub, 0, IDT_INTERRUPT_GATE);
 
-	/* Unmask IRQ1 (Keyboard) on I/O APIC */
-	apic_unmask_irq(1);
+	/* Unmask pin 1 (Keyboard) on I/O APIC */
+	apic_unmask_pin(1);
 }
 
 void keyboard_handler(void) {

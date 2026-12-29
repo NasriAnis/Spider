@@ -10,6 +10,10 @@
 #include <paging.h>
 #include <pic.h>
 
+// TODO: Handle this differently when we have more cores.
+static void *lapic_mmio_virt_base;
+static void *io_apic_mmio_virt_base;
+
 // TODO: Convert all interrupts to use this?
 struct interrupt_frame {
 	uint64_t rip;
@@ -110,6 +114,10 @@ void apic_init(void) {
 
 		case ACPI_MADT_ENTRY_IO_APIC_ISO: {
 			const struct acpi_madt_entry_io_apic_iso *io_apic_iso = (const struct acpi_madt_entry_io_apic_iso *)iterator.entry;
+
+			if (io_apic_init_info.overrides_count >= 32)
+				PANIC("There are too many overrides! The ACPI tables have probably been corrupted.");
+
 			io_apic_init_info.overrides[io_apic_init_info.overrides_count] = io_apic_iso;
 			io_apic_init_info.overrides_count++;
 		} break;
@@ -144,16 +152,11 @@ void apic_init(void) {
 	//
 	// 3. Map the MMIO regions for this local APIC and the I/O APIC into the page tables.
 	//
-	void *lapic_mmio_virt_base = phys_to_virt(lapic_init_info.mmio_phys_base);
+	lapic_mmio_virt_base = phys_to_virt(lapic_init_info.mmio_phys_base);
 	vmm_map_page(kstate.kernel_pml4, (uint64_t)lapic_mmio_virt_base, lapic_init_info.mmio_phys_base, PTE_RW | PTE_NX);
 
-	void *io_apic_mmio_virt_base = phys_to_virt(io_apic_init_info.mmio_phys_base);
+	io_apic_mmio_virt_base = phys_to_virt(io_apic_init_info.mmio_phys_base);
 	vmm_map_page(kstate.kernel_pml4, (uint64_t)io_apic_mmio_virt_base, io_apic_init_info.mmio_phys_base, PTE_RW | PTE_NX);
-
-	// Store the APIC MMIO base addresses in global kernel state so that interrupts can access them without
-	// needing an extra argument.
-	kstate.local_apic_mmio_base = lapic_mmio_virt_base;
-	kstate.io_apic_mmio_base = io_apic_mmio_virt_base;
 
 	// TODO: Some CPUs will automatically enable x2APIC and not allow us to disable it again, so
 	// eventually we should enable x2APIC and use that if possible.
@@ -173,7 +176,7 @@ void apic_init(void) {
 
 		// Method 2: Set bit 8 in the spurious interrupt register. While we're at it, we'll also set the
 		// spurious interrupt vector to 0xFF.
-		lapic_write_register32(lapic_mmio_virt_base, LAPIC_SPURIOUS_INTERRUPT, (1 << 8) | 0xFF);
+		lapic_write_register32(LAPIC_SPURIOUS_INTERRUPT, (1 << 8) | 0xFF);
 
 		lapic_init_info.flags |= ENABLED;
 	}
@@ -182,17 +185,17 @@ void apic_init(void) {
 	// 5. Initialize the local APIC LVTs
 	//
 	if (lapic_init_info.flags & LINT0_ACTIVE)
-		lapic_write_register32(lapic_mmio_virt_base, LAPIC_LVT_LINT0, lapic_init_info.lint0_lvt);
+		lapic_write_register32(LAPIC_LVT_LINT0, lapic_init_info.lint0_lvt);
 	else {
-		uint32_t lint0_lvt = lapic_read_register32(lapic_mmio_virt_base, LAPIC_LVT_LINT0);
-		lapic_write_register32(lapic_mmio_virt_base, LAPIC_LVT_LINT0, lint0_lvt | LAPIC_LVT_MASK);
+		uint32_t lint0_lvt = lapic_read_register32(LAPIC_LVT_LINT0);
+		lapic_write_register32(LAPIC_LVT_LINT0, lint0_lvt | LAPIC_LVT_MASK);
 	}
 
 	if (lapic_init_info.flags & LINT1_ACTIVE)
-		lapic_write_register32(lapic_mmio_virt_base, LAPIC_LVT_LINT1, lapic_init_info.lint1_lvt);
+		lapic_write_register32(LAPIC_LVT_LINT1, lapic_init_info.lint1_lvt);
 	else {
-		uint32_t lint1_lvt = lapic_read_register32(lapic_mmio_virt_base, LAPIC_LVT_LINT1);
-		lapic_write_register32(lapic_mmio_virt_base, LAPIC_LVT_LINT1, lint1_lvt | LAPIC_LVT_MASK);
+		uint32_t lint1_lvt = lapic_read_register32(LAPIC_LVT_LINT1);
+		lapic_write_register32(LAPIC_LVT_LINT1, lint1_lvt | LAPIC_LVT_MASK);
 	}
 
 	//
@@ -203,7 +206,7 @@ void apic_init(void) {
 	//
 	// 7. Initialize the I/O APIC ISA IRQ redirection entries.
 	//
-	uint32_t version = io_apic_read_register(io_apic_mmio_virt_base, IO_APIC_VERSION);
+	uint32_t version = io_apic_read_register(IO_APIC_VERSION);
 	uint8_t redirection_count = ((version >> 16) & 0xFF) + 1;
 
 	for (uint8_t gsi = io_apic_init_info.gsi_base; gsi < redirection_count; gsi++) {
@@ -228,26 +231,25 @@ void apic_init(void) {
 			redirection_entry |= gsi + 0x20; // Remap outside the Intel reserved vector range.
 		}
 
-		io_apic_write_redirection_entry(io_apic_mmio_virt_base, gsi, redirection_entry);
+		io_apic_write_redirection_entry(gsi, redirection_entry);
 	}
 
 	//
 	// 8. Calibrate the local APIC timer.
 	//
-	lapic_write_register32(lapic_mmio_virt_base, LAPIC_DIVIDE_CONFIG, 3);
+	lapic_write_register32(LAPIC_DIVIDE_CONFIG, 3);
 
 	uint32_t acpi_timer_start = acpi_timer_read_counter();
 	uint32_t apic_timer_start = 0xFFFFFFFF;
-	lapic_write_register32(lapic_mmio_virt_base, LAPIC_INITIAL_COUNT, 0xFFFFFFFF);
-	// Just waste some time.
+	lapic_write_register32(LAPIC_INITIAL_COUNT, 0xFFFFFFFF);
+	// Waste some time.
 	for (int i = 0; i < 10; i++) {
-		uint32_t time = lapic_read_register32(lapic_mmio_virt_base, LAPIC_CURRENT_COUNT);
-		printf("%u\n", time);
+		lapic_read_register32(LAPIC_CURRENT_COUNT);
 	}
 	uint32_t acpi_timer_end = acpi_timer_read_counter();
-	uint32_t apic_timer_end = lapic_read_register32(lapic_mmio_virt_base, LAPIC_CURRENT_COUNT);
+	uint32_t apic_timer_end = lapic_read_register32(LAPIC_CURRENT_COUNT);
 
-	lapic_write_register32(lapic_mmio_virt_base, LAPIC_LVT_TIMER, LAPIC_LVT_MASK);
+	lapic_write_register32(LAPIC_LVT_TIMER, LAPIC_LVT_MASK);
 
 	if (apic_timer_end > apic_timer_start)
 		PANIC("The APIC timer must have run for too long, or is not supported.");
@@ -264,65 +266,65 @@ void apic_init(void) {
 
 	// Set the timer to fire an interrupt every second.
 	// TODO: Make the interval between interrupts smaller.
-	lapic_write_register32(lapic_mmio_virt_base, LAPIC_LVT_TIMER, LAPIC_LVT_TIMER_MODE_PERIODIC | 0x20);
-	lapic_write_register32(lapic_mmio_virt_base, LAPIC_DIVIDE_CONFIG, 3);
-	lapic_write_register32(lapic_mmio_virt_base, LAPIC_INITIAL_COUNT, apic_frequency);
+	lapic_write_register32(LAPIC_LVT_TIMER, LAPIC_LVT_TIMER_MODE_PERIODIC | 0x20);
+	lapic_write_register32(LAPIC_DIVIDE_CONFIG, 3);
+	lapic_write_register32(LAPIC_INITIAL_COUNT, apic_frequency);
 }
 
 void apic_send_eoi(void) {
 	// According to the Intel SDM, it doesn't matter what we write here. We just need to write something.
-	lapic_write_register32(kstate.local_apic_mmio_base, LAPIC_EOI, 0);
+	lapic_write_register32(LAPIC_EOI, 0);
 }
 
-void apic_unmask_irq(uint8_t irq) {
-	uint32_t redirection_entry = io_apic_read_redirection_entry(kstate.io_apic_mmio_base, irq);
+void apic_unmask_pin(uint8_t pin) {
+	uint32_t redirection_entry = io_apic_read_redirection_entry(pin);
 	redirection_entry &= ~IO_APIC_REDIRECT_MASK;
-	io_apic_write_redirection_entry(kstate.io_apic_mmio_base, irq, redirection_entry);
+	io_apic_write_redirection_entry(pin, redirection_entry);
 }
 
-uint32_t lapic_read_register32(void *mmio_base, uint32_t reg_offset) {
-	volatile uint32_t *reg = mmio_base + reg_offset;
+uint32_t lapic_read_register32(uint32_t reg_offset) {
+	volatile uint32_t *reg = lapic_mmio_virt_base + reg_offset;
 	return *reg;
 }
 
-void lapic_write_register32(void *mmio_base, uint32_t reg_offset, uint32_t value) {
-	volatile uint32_t *reg = mmio_base + reg_offset;
+void lapic_write_register32(uint32_t reg_offset, uint32_t value) {
+	volatile uint32_t *reg = lapic_mmio_virt_base + reg_offset;
 	*reg = value;
 }
 
-uint32_t io_apic_read_register(void *mmio_base, uint32_t reg_index) {
-	volatile uint32_t *reg_select = (volatile uint32_t *)(mmio_base + IO_APIC_REGSEL);
-	volatile uint32_t *reg_win = (volatile uint32_t *)(mmio_base + IO_APIC_REGWIN);
+uint32_t io_apic_read_register(uint32_t reg_index) {
+	volatile uint32_t *reg_select = (volatile uint32_t *)(io_apic_mmio_virt_base + IO_APIC_REGSEL);
+	volatile uint32_t *reg_win = (volatile uint32_t *)(io_apic_mmio_virt_base + IO_APIC_REGWIN);
 
 	*reg_select = reg_index;
 	return *reg_win;
 }
 
-void io_apic_write_register(void *mmio_base, uint32_t reg_index, uint32_t value) {
-	volatile uint32_t *reg_select = (volatile uint32_t *)(mmio_base + IO_APIC_REGSEL);
-	volatile uint32_t *reg_win = (volatile uint32_t *)(mmio_base + IO_APIC_REGWIN);
+void io_apic_write_register(uint32_t reg_index, uint32_t value) {
+	volatile uint32_t *reg_select = (volatile uint32_t *)(io_apic_mmio_virt_base + IO_APIC_REGSEL);
+	volatile uint32_t *reg_win = (volatile uint32_t *)(io_apic_mmio_virt_base + IO_APIC_REGWIN);
 
 	*reg_select = reg_index;
 	*reg_win = value;
 }
 
-uint64_t io_apic_read_redirection_entry(void *mmio_base, uint32_t entry_index) {
+uint64_t io_apic_read_redirection_entry(uint32_t entry_index) {
 	uint32_t low_reg_index = IO_APIC_REDIRECT_TABLE_BASE + 2 * entry_index;
 	uint32_t high_reg_index = low_reg_index + 1;
 
-	uint32_t low = io_apic_read_register(mmio_base, low_reg_index);
-	uint32_t high = io_apic_read_register(mmio_base, high_reg_index);
+	uint32_t low = io_apic_read_register(low_reg_index);
+	uint32_t high = io_apic_read_register(high_reg_index);
 
 	return ((uint64_t)high << 32) | low;
 }
 
-void io_apic_write_redirection_entry(void *mmio_base, uint32_t entry_index, uint64_t value) {
+void io_apic_write_redirection_entry(uint32_t entry_index, uint64_t value) {
 	uint32_t low_reg_index = IO_APIC_REDIRECT_TABLE_BASE + 2 * entry_index;
 	uint32_t high_reg_index = low_reg_index + 1;
 
 	uint32_t low = value & 0xFFFFFFFF;
 	uint32_t high = value >> 32;
 
-	io_apic_write_register(mmio_base, low_reg_index, low);
-	io_apic_write_register(mmio_base, high_reg_index, high);
+	io_apic_write_register(low_reg_index, low);
+	io_apic_write_register(high_reg_index, high);
 }

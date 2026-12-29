@@ -84,13 +84,13 @@
 
 void apic_init(void);
 void apic_send_eoi(void);
-void apic_unmask_irq(uint8_t irq);
+void apic_unmask_pin(uint8_t pin);
 
-uint32_t lapic_read_register32(void *mmio_base, uint32_t reg_offset);
-void lapic_write_register32(void *mmio_base, uint32_t reg_offset, uint32_t value);
+uint32_t lapic_read_register32(uint32_t reg_offset);
+void lapic_write_register32(uint32_t reg_offset, uint32_t value);
 
-uint32_t io_apic_read_register(void *mmio_base, uint32_t reg_index);
-void io_apic_write_register(void *mmio_base, uint32_t reg_index, uint32_t value);
+uint32_t io_apic_read_register(uint32_t reg_index);
+void io_apic_write_register(uint32_t reg_index, uint32_t value);
 
-uint64_t io_apic_read_redirection_entry(void *mmio_base, uint32_t entry_index);
-void io_apic_write_redirection_entry(void *mmio_base, uint32_t entry_index, uint64_t value);
+uint64_t io_apic_read_redirection_entry(uint32_t entry_index);
+void io_apic_write_redirection_entry(uint32_t entry_index, uint64_t value);

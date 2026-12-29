@@ -237,12 +237,12 @@ struct __attribute__((packed)) acpi_madt_entry_io_apic {
 /*
  * Flags for ACPI MADT entry types 2, 3 and 4.
  */
-#define ACPI_MADT_POLARITY(flags) ((flags) & 0xff)
+#define ACPI_MADT_POLARITY(flags) ((flags) & 0b11)
 #define ACPI_MADT_POLARITY_DEFAULT 0b00
 #define ACPI_MADT_POLARITY_ACTIVE_HIGH 0b01
 #define ACPI_MADT_POLARITY_ACTIVE_LOW 0b11
 
-#define ACPI_MADT_TRIGGER_MODE(flags) ((flags) & 0xff00)
+#define ACPI_MADT_TRIGGER_MODE(flags) ((flags) & 0b1100)
 #define ACPI_MADT_TRIGGER_MODE_DEFAULT 0b0000
 #define ACPI_MADT_TRIGGER_MODE_EDGE 0b0100
 #define ACPI_MADT_TRIGGER_MODE_LEVEL 0b1100
