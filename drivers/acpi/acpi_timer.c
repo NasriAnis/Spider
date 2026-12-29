@@ -1,8 +1,6 @@
 #include <acpi/acpi.h>
 #include <acpi/acpi_timer.h>
-#include <apic.h>
 #include <arch.h>
-#include <idt.h>
 #include <io.h>
 #include <kernel/kstate.h>
 #include <mem/pmm.h>
@@ -11,7 +9,7 @@
 
 #define MMIO_ADDRESS (1 << 0)
 #define COUNTER_32BIT (1 << 1)
-struct {
+static struct {
 	// Use this if `MMIO_ADDRESS` is set in flags.
 	uint32_t *mmio_address;
 

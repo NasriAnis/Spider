@@ -1,7 +1,6 @@
 #include <apic.h>
 #include <drivers/io/keyboard.h>
 #include <idt.h>
-#include <io.h>
 #include <pio.h>
 #include <ps2_keyboard.h>
 
@@ -21,5 +20,4 @@ void keyboard_handler(void) {
 		unsigned char scancode = port_byte_in(PS2_DATA_PORT);
 		keyboard_on_scancode(scancode);
 	}
-	printf("Keyboard handler!\n");
 }

@@ -51,9 +51,7 @@ void arch_init_paging(void) {
 
 void arch_init_interrupts(void) {
 	init_idt();
-	// disable_lapic_and_enable_pic();
-	// TODO #4: Fall back to PIC when APIC is not available.
-	// pic_init();
+
 	if (!acpi_timer_init())
 		PANIC("We rely on the ACPI timer for calibration of the APIC timer!");
 
