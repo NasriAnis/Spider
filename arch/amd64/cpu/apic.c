@@ -20,8 +20,8 @@ struct interrupt_frame {
 };
 
 __attribute__((interrupt)) void apic_timer_handler(struct interrupt_frame *frame) {
-	(void)frame;						// Silence unused variable errors.
-	printf("APIC timer interrrupt.\n"); // Temporary print to show that the timer interrupts fire every second.
+	(void)frame;					   // Silence unused variable errors.
+	printf("APIC timer interrupt.\n"); // Temporary print to show that the timer interrupts fire every second.
 	apic_send_eoi();
 }
 
@@ -29,7 +29,6 @@ __attribute__((interrupt)) void apic_timer_handler(struct interrupt_frame *frame
 // smarter way to do this.
 __attribute__((interrupt)) void spurious_handler(struct interrupt_frame *frame) {
 	(void)frame;
-	printf("Encountered spurious interrupt!\n");
 	// Do not send an EOI to the APIC on spurious interrupts.
 }
 
