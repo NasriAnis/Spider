@@ -54,18 +54,14 @@ void arch_init_interrupts(void) {
 	// disable_lapic_and_enable_pic();
 	// TODO #4: Fall back to PIC when APIC is not available.
 	// pic_init();
+	if (!acpi_timer_init())
+		PANIC("We rely on the ACPI timer for calibration of the APIC timer!");
+
 	apic_init();
 	cpu_interrupts_setup();
 
 	// init interupts for the keyboard
 	ps2_keyboard_init();
-
-	if (!acpi_timer_init())
-		PANIC("We rely on the ACPI timer for calibration of the APIC timer!");
-	for (int i = 0; i < 20; i++) {
-		uint32_t counter = acpi_timer_read_counter();
-		printf("%u\n", counter);
-	}
 
 	/* Drain any stale PS/2 bytes before enabling interrupts */
 	while (port_byte_in(PS2_STATUS_PORT) & 1) {

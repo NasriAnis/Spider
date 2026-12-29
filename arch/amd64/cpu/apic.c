@@ -1,3 +1,4 @@
+#include <acpi/acpi_timer.h>
 #include <apic.h>
 #include <asm_instructions.h>
 #include <drivers/acpi/acpi.h>
@@ -9,19 +10,33 @@
 #include <paging.h>
 #include <pic.h>
 
-extern void spurious_handler_stub(void);
+// TODO: Convert all interrupts to use this?
+struct interrupt_frame {
+	uint64_t rip;
+	uint16_t cs;
+	uint64_t rflags;
+	uint64_t rsp;
+	uint16_t ss;
+};
 
-void spurious_handler(void) {
-	// @Incomplete: We handle spurious interrupts by just ignoring them. There is probably a
-	// smarter way to do this.
+__attribute__((interrupt)) void apic_timer_handler(struct interrupt_frame *frame) {
+	(void)frame;						// Silence unused variable errors.
+	printf("APIC timer interrrupt.\n"); // Temporary print to show that the timer interrupts fire every second.
+	apic_send_eoi();
+}
+
+// @Incomplete: We handle spurious interrupts by just ignoring them. There is probably a
+// smarter way to do this.
+__attribute__((interrupt)) void spurious_handler(struct interrupt_frame *frame) {
+	(void)frame;
 	printf("Encountered spurious interrupt!\n");
+	// Do not send an EOI to the APIC on spurious interrupts.
 }
 
 #define ENABLED (1 << 0)
 #define CAN_ENABLE (1 << 1)
 #define LINT0_ACTIVE (1 << 2)
 #define LINT1_ACTIVE (1 << 3)
-
 struct lapic_init_info {
 	uint64_t mmio_phys_base;
 	uint32_t lint0_lvt;
@@ -114,7 +129,6 @@ void apic_init(void) {
 				lapic_init_info.lint1_lvt = LAPIC_LVT_DELIVERY_MODE_NMI;
 				lapic_init_info.flags |= LINT1_ACTIVE;
 			}
-			// @TODO: Set local APIC LINT0 and LINT1 LVT entries that are not NMI.
 		} break;
 
 		case ACPI_MADT_ENTRY_LOCAL_APIC_ADDRESS_OVERRIDE: {
@@ -181,20 +195,14 @@ void apic_init(void) {
 		uint32_t lint1_lvt = lapic_read_register32(lapic_mmio_virt_base, LAPIC_LVT_LINT1);
 		lapic_write_register32(lapic_mmio_virt_base, LAPIC_LVT_LINT1, lint1_lvt | LAPIC_LVT_MASK);
 	}
-	// @TODO: LAPIC timer.
 
 	//
 	// 6. Set the spurious interrupt vector.
 	//
-	set_idt_gate(0xFF, (uintptr_t)spurious_handler_stub, 0, IDT_INTERRUPT_GATE);
+	set_idt_gate(0xFF, (uintptr_t)spurious_handler, 0, IDT_INTERRUPT_GATE);
 
 	//
-	// 7. Set the I/O APIC ID.
-	//
-	io_apic_write_register(io_apic_mmio_virt_base, IO_APIC_ID, io_apic_init_info.id << 24);
-
-	//
-	// 8. Initialize the I/O APIC ISA IRQ redirection entries.
+	// 7. Initialize the I/O APIC ISA IRQ redirection entries.
 	//
 	uint32_t version = io_apic_read_register(io_apic_mmio_virt_base, IO_APIC_VERSION);
 	uint8_t redirection_count = ((version >> 16) & 0xFF) + 1;
@@ -223,6 +231,43 @@ void apic_init(void) {
 
 		io_apic_write_redirection_entry(io_apic_mmio_virt_base, gsi, redirection_entry);
 	}
+
+	//
+	// 8. Calibrate the local APIC timer.
+	//
+	lapic_write_register32(lapic_mmio_virt_base, LAPIC_DIVIDE_CONFIG, 3);
+
+	uint32_t acpi_timer_start = acpi_timer_read_counter();
+	uint32_t apic_timer_start = 0xFFFFFFFF;
+	lapic_write_register32(lapic_mmio_virt_base, LAPIC_INITIAL_COUNT, 0xFFFFFFFF);
+	// Just waste some time.
+	for (int i = 0; i < 10; i++) {
+		uint32_t time = lapic_read_register32(lapic_mmio_virt_base, LAPIC_CURRENT_COUNT);
+		printf("%u\n", time);
+	}
+	uint32_t acpi_timer_end = acpi_timer_read_counter();
+	uint32_t apic_timer_end = lapic_read_register32(lapic_mmio_virt_base, LAPIC_CURRENT_COUNT);
+
+	lapic_write_register32(lapic_mmio_virt_base, LAPIC_LVT_TIMER, LAPIC_LVT_MASK);
+
+	if (apic_timer_end > apic_timer_start)
+		PANIC("The APIC timer must have run for too long, or is not supported.");
+	if (acpi_timer_start > acpi_timer_end)
+		PANIC("The ACPI timer has wrapped around while calibrating the APIC timer. We don't handle this yet.");
+
+	uint32_t apic_timer_ticks = apic_timer_start - apic_timer_end;
+	uint32_t acpi_timer_ticks = acpi_timer_end - acpi_timer_start;
+	uint32_t apic_frequency = apic_timer_ticks / acpi_timer_ticks * 3579545; // The ACPI timer is 3.579545 MHz according to the ACPI spec.
+
+	// @Robustness: Mapping the timer interrupt to vector 0x20 for now. This works fine in QEMU,
+	// but on other systems this may collide with another interrupt.
+	set_idt_gate(0x20, (uintptr_t)apic_timer_handler, 0, IDT_INTERRUPT_GATE);
+
+	// Set the timer to fire an interrupt every second.
+	// TODO: Make the interval between interrupts smaller.
+	lapic_write_register32(lapic_mmio_virt_base, LAPIC_LVT_TIMER, LAPIC_LVT_TIMER_MODE_PERIODIC | 0x20);
+	lapic_write_register32(lapic_mmio_virt_base, LAPIC_DIVIDE_CONFIG, 3);
+	lapic_write_register32(lapic_mmio_virt_base, LAPIC_INITIAL_COUNT, apic_frequency);
 }
 
 void apic_send_eoi(void) {

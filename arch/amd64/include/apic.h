@@ -50,6 +50,14 @@
 
 #define LAPIC_LVT_MASK (1 << 16)
 
+/*
+ * APIC Timer LVT
+ */
+#define LAPIC_LVT_TIMER_MODE(value) ((value) & (0b11 << 17))
+#define LAPIC_LVT_TIMER_MODE_ONESHOT (0b00 << 17)
+#define LAPIC_LVT_TIMER_MODE_PERIODIC (0b01 << 17)
+#define LAPIC_LVT_TIMER_MODE_TSC_DEADLINE (0b10 << 17)
+
 //----------------------------------------------------------------------
 // I/O APIC registers
 //----------------------------------------------------------------------
