@@ -26,6 +26,9 @@ struct {
  */
 bool acpi_timer_init(void) {
 	const struct acpi_fadt *fadt = kstate.acpi_tables.fadt;
+	if (fadt == 0)
+		return false;
+
 	if (fadt->pm_timer_length != 4)
 		return false;
 
