@@ -20,15 +20,21 @@ Double faults are a special case. They often happen because the stack itself is 
 
 ## Device interrupts
 
-Devices are connected to an old chip called the PIC (`cpu/pic.c`), which has 16 inputs, IRQ 0 to 15. By default these overlap with the CPU exceptions, so we move them: IRQ `n` arrives on vector `0x20 + n`.
+Device interrupts are routed through chips called APICs (`cpu/apic.c`) in the following way:
 
-All of them are blocked at boot. A driver unblocks its own when it is ready.
+1. The device's interrupt line is connected physically to an I/O APIC input pin, also referred to as an IRQ.
+2. The I/O APIC forwards device interrupts to local APICs integrated into each logical processor. How this forwarding is done is configurable through registers on the I/O APIC.
 
-> **Note:** Modern machines use the APIC instead of the PIC. Spider turns the local APIC off at boot to keep things simple. Look for `TODO_LAPIC` in `arch/amd64/init.c`.
+The number of IRQs on each I/O APIC, as well as which devices are connected to which IRQ, can be found by parsing the ACPI tables. This is not done by Spider yet. IRQs can be mapped to any interrupt vector, but Spider holds to some conventions for simplicity:
+
+- Devices that were historically connected to the PIC IRQs 0 - 15 are mapped sequentially to interrupt vectors `0x20` - `0x2E`. Note that the PIC IRQs are not necessarily one-to-one with the APIC IRQs, so Spider does some remapping to make this happen.
+- The spurious interrupt is mapped to interrupt vector `0xFF`, far away from any other active interrupt vectors.
+
+All the IRQs are masked at boot. A driver unblocks its own when it is ready.
 
 ### Example: the keyboard
 
-1. A key is pressed, and the keyboard raises IRQ 1, which is vector `0x21`.
+1. A key is pressed, and the keyboard raises IRQ 1 on the I/O APIC, which is vector `0x21`.
 2. `keyboard_handler_stub` saves the registers and calls `keyboard_handler()`.
 3. The handler reads the scancode and gives it to `keyboard_on_scancode()`, which turns it into a character and stores it in a buffer.
 4. The stub tells the PIC that we are done, restores the registers and returns.
