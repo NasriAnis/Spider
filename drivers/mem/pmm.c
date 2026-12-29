@@ -107,7 +107,7 @@ void pmm_init_regions(void) {
 	fill_bitmap(bitmap_size, bitmap_phys, 1);
 }
 
-uintptr_t pmm_alloc(uint32_t size) {
+uintptr_t pmm_alloc(uint64_t size) {
 	uint32_t pages = (size + PAGE_SIZE - 1) / PAGE_SIZE;
 	if (pages == 0)
 		return 0;
