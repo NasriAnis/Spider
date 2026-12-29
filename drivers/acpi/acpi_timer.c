@@ -1,11 +1,12 @@
 #include <acpi/acpi.h>
 #include <acpi/acpi_timer.h>
 #include <apic.h>
+#include <arch.h>
 #include <idt.h>
 #include <io.h>
 #include <kernel/kstate.h>
 #include <mem/pmm.h>
-#include <paging.h>
+#include <page.h>
 #include <pio.h>
 
 #define MMIO_ADDRESS (1 << 0)
@@ -32,7 +33,7 @@ bool acpi_timer_init(void) {
 	if (fadt->header.revision >= 2 && fadt->x_pm_timer_block.address != 0) {
 		if (fadt->x_pm_timer_block.address_space == GAS_ADDRESS_SPACE_SYSTEM_MEMORY) {
 			void *mmio_address = phys_to_virt(fadt->x_pm_timer_block.address);
-			vmm_map_page(kstate.kernel_pml4, (uint64_t)mmio_address, fadt->x_pm_timer_block.address, PTE_RW | PTE_NX);
+			arch_map_kernel((uintptr_t)mmio_address, fadt->x_pm_timer_block.address, PAGE_SIZE, VM_WRITE);
 			timer_state.mmio_address = mmio_address;
 			timer_state.flags |= MMIO_ADDRESS;
 		} else {

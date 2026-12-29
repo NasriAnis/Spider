@@ -1,5 +1,6 @@
 #include <acpi/acpi_timer.h>
 #include <apic.h>
+#include <arch.h>
 #include <asm_instructions.h>
 #include <drivers/acpi/acpi.h>
 #include <drivers/mem/pmm.h>
@@ -7,7 +8,7 @@
 #include <io.h>
 #include <kernel/kernel.h>
 #include <kernel/kstate.h>
-#include <paging.h>
+#include <page.h>
 #include <pic.h>
 
 // TODO: Handle this differently when we have more cores.
@@ -153,10 +154,10 @@ void apic_init(void) {
 	// 3. Map the MMIO regions for this local APIC and the I/O APIC into the page tables.
 	//
 	lapic_mmio_virt_base = phys_to_virt(lapic_init_info.mmio_phys_base);
-	vmm_map_page(kstate.kernel_pml4, (uint64_t)lapic_mmio_virt_base, lapic_init_info.mmio_phys_base, PTE_RW | PTE_NX);
+	arch_map_kernel((uintptr_t)lapic_mmio_virt_base, lapic_init_info.mmio_phys_base, PAGE_SIZE, VM_WRITE);
 
 	io_apic_mmio_virt_base = phys_to_virt(io_apic_init_info.mmio_phys_base);
-	vmm_map_page(kstate.kernel_pml4, (uint64_t)io_apic_mmio_virt_base, io_apic_init_info.mmio_phys_base, PTE_RW | PTE_NX);
+	arch_map_kernel((uintptr_t)io_apic_mmio_virt_base, io_apic_init_info.mmio_phys_base, PAGE_SIZE, VM_WRITE);
 
 	// TODO: Some CPUs will automatically enable x2APIC and not allow us to disable it again, so
 	// eventually we should enable x2APIC and use that if possible.

@@ -21,7 +21,6 @@ struct display_driver;
  * when paging is working
  */
 typedef struct {
-	uint64_t *kernel_pml4;
 	uintptr_t hhdm_offset;
 	uintptr_t kernel_physical_base;
 	uintptr_t kernel_physical_end;
@@ -32,9 +31,6 @@ typedef struct {
 	struct mem_map memmap;
 	struct display_driver *display;
 
-	// TODO: Handle this differently when we have more cores.
-	void *local_apic_mmio_base;
-	void *io_apic_mmio_base;
 } KernelState;
 
 extern KernelState kstate;
