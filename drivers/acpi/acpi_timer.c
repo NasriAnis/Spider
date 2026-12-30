@@ -11,7 +11,7 @@
 #define COUNTER_32BIT (1 << 1)
 static struct {
 	// Use this if `MMIO_ADDRESS` is set in flags.
-	uint32_t *mmio_address;
+	volatile uint32_t *mmio_address;
 
 	// Use this if `MMIO_ADDRESS` is not set in flags.
 	uint16_t port;

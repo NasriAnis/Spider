@@ -238,38 +238,52 @@ void apic_init(void) {
 	//
 	// 8. Calibrate the local APIC timer.
 	//
-	lapic_write_register32(LAPIC_DIVIDE_CONFIG, 3);
+	lapic_write_register32(LAPIC_DIVIDE_CONFIG, 2); // Some emulators don't support a divide of 2^0 = 1 well, so use a divide of 2^2 = 4.
 
-	uint32_t acpi_timer_start = acpi_timer_read_counter();
+	// At the start of calibration iteration, the order of operations is:
+	//   S1. Write to the local APIC initial count register, thus starting the APIC timer.
+	//   S2. Read the ACPI timer value.
+	// At the end of calibration, the order of operations is:
+	//   E1: Read from the local APIC current count register.
+	//   E2: Read the ACPI timer value.
+	//
+	// Reordering these statements may change the accuracy of calibration drastically.
+	// Do so with caution.
+
 	uint32_t apic_timer_start = 0xFFFFFFFF;
-	lapic_write_register32(LAPIC_INITIAL_COUNT, 0xFFFFFFFF);
-	// Waste some time.
-	for (int i = 0; i < 10; i++) {
-		lapic_read_register32(LAPIC_CURRENT_COUNT);
-	}
-	uint32_t acpi_timer_end = acpi_timer_read_counter();
-	uint32_t apic_timer_end = lapic_read_register32(LAPIC_CURRENT_COUNT);
+	// S1.
+	lapic_write_register32(LAPIC_INITIAL_COUNT, apic_timer_start);
+	// S2.
+	uint32_t acpi_timer_start = acpi_timer_read_counter();
 
-	lapic_write_register32(LAPIC_LVT_TIMER, LAPIC_LVT_MASK);
+	uint32_t acpi_timer_end = acpi_timer_read_counter();
+	// Wait for a while to minimize the impact of overhead. This strategy will work for 24-bit and 32-bit ACPI timers
+	// and will naturally account for overflow.
+	while (acpi_timer_end < acpi_timer_start + 1000000) {
+		acpi_timer_end = acpi_timer_read_counter();
+	}
+
+	// E1.
+	uint32_t apic_timer_end = lapic_read_register32(LAPIC_CURRENT_COUNT);
+	// E2.
+	acpi_timer_end = acpi_timer_read_counter();
 
 	if (apic_timer_end > apic_timer_start)
 		PANIC("The APIC timer must have run for too long, or is not supported.");
-	if (acpi_timer_start > acpi_timer_end)
-		PANIC("The ACPI timer has wrapped around while calibrating the APIC timer. We don't handle this yet.");
 
 	uint32_t apic_timer_ticks = apic_timer_start - apic_timer_end;
 	uint32_t acpi_timer_ticks = acpi_timer_end - acpi_timer_start;
-	uint32_t apic_frequency = apic_timer_ticks / acpi_timer_ticks * 3579545; // The ACPI timer is 3.579545 MHz according to the ACPI spec.
+
+	uint32_t apic_frequency = (uint64_t)apic_timer_ticks * 3579545 / acpi_timer_ticks; // The ACPI timer is 3.579545 MHz.
 
 	// @Robustness: Mapping the timer interrupt to vector 0x20 for now. This works fine in QEMU,
 	// but on other systems this may collide with another interrupt.
 	set_idt_gate(0x20, (uintptr_t)apic_timer_handler, 0, IDT_INTERRUPT_GATE);
 
-	// Set the timer to fire an interrupt every second.
-	// TODO: Make the interval between interrupts smaller.
+	// Set the timer to fire an interrupt every 10 ms.
 	lapic_write_register32(LAPIC_LVT_TIMER, LAPIC_LVT_TIMER_MODE_PERIODIC | 0x20);
-	lapic_write_register32(LAPIC_DIVIDE_CONFIG, 3);
-	lapic_write_register32(LAPIC_INITIAL_COUNT, apic_frequency);
+	lapic_write_register32(LAPIC_DIVIDE_CONFIG, 2);
+	lapic_write_register32(LAPIC_INITIAL_COUNT, apic_frequency / 100);
 }
 
 void apic_send_eoi(void) {
