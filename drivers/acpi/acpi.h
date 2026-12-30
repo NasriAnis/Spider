@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /*
@@ -61,6 +63,24 @@ struct __attribute__((packed)) acpi_bgrt {
 //----------------------------------------------------------------------
 // ACPI Fixed ACPI Description Table (FADT)
 //----------------------------------------------------------------------
+
+/*
+ * Generic Address Structure address types.
+ */
+enum gas_address_space {
+	GAS_ADDRESS_SPACE_SYSTEM_MEMORY = 0,
+	GAS_ADDRESS_SPACE_SYSTEM_IO = 1,
+	GAS_ADDRESS_SPACE_PCI_CONFIG = 2,
+	GAS_ADDRESS_SPACE_EMBEDDED_CONTROLLER = 3,
+	GAS_ADDRESS_SPACE_SM_BUS = 4,
+	GAS_ADDRESS_SPACE_SYSTEM_CMOS = 5,
+	GAS_ADDRESS_SPACE_PCI_BAR_TARGET = 6,
+	GAS_ADDRESS_SPACE_IPMI = 7,
+	GAS_ADDRESS_SPACE_GPIO = 8,
+	GAS_ADDRESS_SPACE_GENERIC_SERIAL_BUS = 9,
+	GAS_ADDRESS_SPACE_PCC = 0x0A,
+	GAS_ADDRESS_SPACE_FUNCTIONAL_FIXED_HARDWARE = 0x7F,
+};
 
 /*
  * A structure used for certain entries in the ACPI FADT.
@@ -188,8 +208,8 @@ struct __attribute__((packed)) acpi_madt_entry_header {
 /*
  * Flags for ACPI MADT entry type 0.
  */
-#define ACPI_MADT_LOCAL_APIC_ENABLED 0x1
-#define ACPI_MADT_LOCAL_APIC_ONLINE_CAPABLE 0x2
+#define ACPI_MADT_LOCAL_APIC_ENABLED 0b01
+#define ACPI_MADT_LOCAL_APIC_ONLINE_CAPABLE 0b10
 
 /*
  * ACPI MADT entry type 0.
@@ -217,12 +237,12 @@ struct __attribute__((packed)) acpi_madt_entry_io_apic {
 /*
  * Flags for ACPI MADT entry types 2, 3 and 4.
  */
-#define ACPI_MADT_POLARITY(flags) ((flags) & 0xff)
+#define ACPI_MADT_POLARITY(flags) ((flags) & 0b11)
 #define ACPI_MADT_POLARITY_DEFAULT 0b00
 #define ACPI_MADT_POLARITY_ACTIVE_HIGH 0b01
 #define ACPI_MADT_POLARITY_ACTIVE_LOW 0b11
 
-#define ACPI_MADT_TRIGGER_MODE(flags) ((flags) & 0xff00)
+#define ACPI_MADT_TRIGGER_MODE(flags) ((flags) & 0b1100)
 #define ACPI_MADT_TRIGGER_MODE_DEFAULT 0b0000
 #define ACPI_MADT_TRIGGER_MODE_EDGE 0b0100
 #define ACPI_MADT_TRIGGER_MODE_LEVEL 0b1100
@@ -604,3 +624,22 @@ struct acpi_tables {
 };
 
 void acpi_parse_tables(struct acpi_tables *tables, const struct acpi_xsdp *xsdp);
+
+/*
+ * Iterator over MADT entries.
+ *
+ * The finicky maths for iterating MADT entries is abstracted away by this iterator. Use it as follows:
+ *
+ * struct acpi_madt_entry_iterator iterator = acpi_make_madt_entry_iterator(madt);
+ * while (acpi_madt_entry_iterator_next(&iterator)) {
+ *   // A pointer to the current entry is available in iterator.entry.
+ * }
+ */
+struct acpi_madt_entry_iterator {
+	const struct acpi_madt_entry_header *base;
+	const size_t max_bytes;
+	const struct acpi_madt_entry_header *entry;
+};
+
+struct acpi_madt_entry_iterator acpi_make_madt_entry_iterator(const struct acpi_madt *madt);
+bool acpi_madt_entry_iterator_next(struct acpi_madt_entry_iterator *iterator);

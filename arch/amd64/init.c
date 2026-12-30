@@ -1,4 +1,6 @@
 #include "boot/limine.h"
+#include <acpi/acpi_timer.h>
+#include <apic.h>
 #include <arch.h>
 #include <gdt.h>
 #include <idt.h>
@@ -37,21 +39,23 @@ void init_arch(void) {
 	init_gdt();
 	init_tss();
 	putsnl("[ok] Init GDT and TSS successfully");
+}
 
-	/*
-	 * TODO_LAPIC: [LAPIC_DISABLE_HACK]
-	 * Limine boots with the Local APIC globally enabled by default. This routes legacy
-	 * 8259 PIC signals to LAPIC LINT0 (which is masked), preventing IRQs like IRQ1
-	 * (Keyboard) from reaching the CPU core.
-	 *
-	 * We temporarily power down the LAPIC and route signals to legacy PIC mode here.
-	 * REMOVE / REVISIT THIS FUNCTION when implementing modern APIC / IOAPIC support!
-	 */
-	disable_lapic_and_enable_pic();
+void arch_init_paging(void) {
+	setup_kernel_paging();
+	reclaim_limine_memory();
 
-	// initialize IDT table
-	// with default CPU interrupts
+	TEST_RUN(user_paging);
+	TEST_RUN(page_table_refill);
+}
+
+void arch_init_interrupts(void) {
 	init_idt();
+
+	if (!acpi_timer_init())
+		PANIC("We rely on the ACPI timer for calibration of the APIC timer!");
+
+	apic_init();
 	cpu_interrupts_setup();
 
 	// init interupts for the keyboard
@@ -64,12 +68,4 @@ void init_arch(void) {
 
 	__asm__ volatile("sti");
 	putsnl("[ok] Init IDT tables successfully");
-}
-
-void arch_init_paging(void) {
-	setup_kernel_paging();
-	reclaim_limine_memory();
-
-	TEST_RUN(user_paging);
-	TEST_RUN(page_table_refill);
 }

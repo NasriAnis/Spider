@@ -30,6 +30,7 @@ typedef struct {
 	struct acpi_tables acpi_tables;
 	struct mem_map memmap;
 	struct display_driver *display;
+
 } KernelState;
 
 extern KernelState kstate;

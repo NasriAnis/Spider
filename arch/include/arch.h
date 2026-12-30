@@ -10,6 +10,7 @@
 
 void init_arch(void);
 void arch_init_paging(void);
+void arch_init_interrupts(void);
 
 /* Interrupts */
 void arch_irq_enable(void);
